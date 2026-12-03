@@ -13,3 +13,6 @@ export * from './components/Skeleton';
 export * from './components/CodeSnippet';
 export * from './components/ChecklistItem';
 export * from './components/BadgeSnippet';
+export * from './components/ScoreGauge';
+export * from './components/TraceViewer';
+export * from './components/DiffViewer';
