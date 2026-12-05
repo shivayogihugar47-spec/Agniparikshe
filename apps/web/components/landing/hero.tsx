@@ -8,11 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 
-interface HeroProps {
-  readonly onScanClick?: () => void;
-}
-
-export function Hero({ onScanClick }: HeroProps) {
+export function Hero() {
   const { hero } = LANDING_CONTENT;
   const [isReplaying, setIsReplaying] = React.useState(false);
   const [replayed, setReplayed] = React.useState(false);
@@ -49,14 +45,15 @@ export function Hero({ onScanClick }: HeroProps) {
 
             {/* Action Buttons */}
             <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Button
-                variant="default"
-                size="lg"
-                onClick={onScanClick}
-                className="h-12 px-6 text-base font-semibold"
-              >
-                {hero.primaryCta}
-              </Button>
+              <Link href="/scan/new" tabIndex={-1}>
+                <Button
+                  variant="default"
+                  size="lg"
+                  className="h-12 px-6 text-base font-semibold"
+                >
+                  {hero.primaryCta}
+                </Button>
+              </Link>
               <Link
                 href="https://marketplace.visualstudio.com"
                 target="_blank"
