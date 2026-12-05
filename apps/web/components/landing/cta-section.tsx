@@ -1,13 +1,9 @@
-import * as React from "react";
+import Link from "next/link";
 import { ArrowRight, Flame } from "lucide-react";
 import { LANDING_CONTENT } from "@/lib/landing-content";
 import { Button } from "@/components/ui/button";
 
-interface CtaSectionProps {
-  readonly onScanClick?: () => void;
-}
-
-export function CtaSection({ onScanClick }: CtaSectionProps) {
+export function CtaSection() {
   const { cta } = LANDING_CONTENT;
 
   return (
@@ -31,15 +27,16 @@ export function CtaSection({ onScanClick }: CtaSectionProps) {
 
           {/* Scan a repo Button */}
           <div className="mt-8 flex flex-col items-center gap-3 sm:flex-row">
-            <Button
-              variant="default"
-              size="lg"
-              onClick={onScanClick}
-              className="h-12 gap-2 px-8 text-base font-semibold"
-            >
-              <span>{cta.buttonText}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
+            <Link href="/scan/new" tabIndex={-1}>
+              <Button
+                variant="default"
+                size="lg"
+                className="h-12 gap-2 px-8 text-base font-semibold"
+              >
+                <span>{cta.buttonText}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Button>
+            </Link>
           </div>
         </div>
       </div>

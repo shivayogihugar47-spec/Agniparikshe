@@ -109,6 +109,18 @@ export async function getScan(id: string): Promise<Scan> {
 }
 
 /**
+ * List every scan for the signed-in developer.
+ */
+export async function listScans(): Promise<Scan[]> {
+  if (USE_MOCK) {
+    await fakeDelay();
+    return mockScans;
+  }
+
+  return fetchJson<Scan[]>('/api/scans');
+}
+
+/**
  * List all findings for a given scan ID.
  */
 export async function listFindings(scanId: string): Promise<Finding[]> {

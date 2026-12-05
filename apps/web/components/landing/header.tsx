@@ -26,11 +26,7 @@ function GithubIcon(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
-interface HeaderProps {
-  readonly onScanClick?: () => void;
-}
-
-export function Header({ onScanClick }: HeaderProps) {
+export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const { header, brand } = LANDING_CONTENT;
 
@@ -68,12 +64,7 @@ export function Header({ onScanClick }: HeaderProps) {
 
         {/* Desktop Actions */}
         <div className="hidden md:flex md:items-center md:gap-3">
-          <Link
-            href="https://github.com/shivayogihugar47-spec/Agniparikshe"
-            target="_blank"
-            rel="noopener noreferrer"
-            tabIndex={-1}
-          >
+          <Link href="/login" tabIndex={-1}>
             <Button
               variant="secondary"
               size="default"
@@ -84,13 +75,11 @@ export function Header({ onScanClick }: HeaderProps) {
               {header.signInButtonText}
             </Button>
           </Link>
-          <Button
-            variant="default"
-            size="default"
-            onClick={onScanClick}
-          >
-            {header.scanButtonText}
-          </Button>
+          <Link href="/scan/new" tabIndex={-1}>
+            <Button variant="default" size="default">
+              {header.scanButtonText}
+            </Button>
+          </Link>
         </div>
 
         {/* Mobile Hamburger Button */}
@@ -128,13 +117,7 @@ export function Header({ onScanClick }: HeaderProps) {
               </Link>
             ))}
             <div className="mt-3 flex flex-col gap-2.5 border-t border-border pt-4">
-              <Link
-                href="https://github.com/shivayogihugar47-spec/Agniparikshe"
-                target="_blank"
-                rel="noopener noreferrer"
-                tabIndex={-1}
-                className="w-full"
-              >
+              <Link href="/login" tabIndex={-1} className="w-full">
                 <Button
                   variant="secondary"
                   className="w-full justify-center gap-2"
@@ -143,16 +126,16 @@ export function Header({ onScanClick }: HeaderProps) {
                   {header.signInButtonText}
                 </Button>
               </Link>
-              <Button
-                variant="default"
-                className="w-full justify-center"
-                onClick={() => {
-                  setMobileMenuOpen(false);
-                  onScanClick?.();
-                }}
+              <Link
+                href="/scan/new"
+                tabIndex={-1}
+                className="w-full"
+                onClick={() => setMobileMenuOpen(false)}
               >
-                {header.scanButtonText}
-              </Button>
+                <Button variant="default" className="w-full justify-center">
+                  {header.scanButtonText}
+                </Button>
+              </Link>
             </div>
           </nav>
         </div>
