@@ -74,10 +74,7 @@ export function FindingList({
             key={finding.id}
             finding={finding}
             selected={finding.id === selectedFindingId}
-            onSelect={(item) => {
-              // TODO next prompt: open finding detail drawer
-              onSelectFinding(item);
-            }}
+            onSelect={(item) => onSelectFinding(item)}
           />
         ))}
       </div>

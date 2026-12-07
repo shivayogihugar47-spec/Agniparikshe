@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import {
   DiffViewer,
   FindingCard,
+  FindingDetail,
   PipelineStepper,
   ScoreGauge,
   TraceViewer,
@@ -15,20 +16,10 @@ const SCORE_DEMOS = [
   { score: 38, size: 'sm' as const, label: 'Score 38 (sm)' },
   { score: 62, size: 'md' as const, label: 'Score 62 (md)' },
   { score: 91, size: 'lg' as const, label: 'Score 91 (lg)' },
-  { score: 38, size: 'md' as const, label: 'Score 38 (md)' },
-  { score: 62, size: 'lg' as const, label: 'Score 62 (lg)' },
-  { score: 91, size: 'sm' as const, label: 'Score 91 (sm)' },
 ];
 
 const PIPELINE_STATUSES: readonly ScanStatus[] = [
-  'queued',
-  'scanning',
-  'building_sandbox',
-  'attacking',
-  'fixing',
-  'verifying',
-  'completed',
-  'failed',
+  'queued', 'scanning', 'building_sandbox', 'attacking', 'fixing', 'verifying', 'completed', 'failed',
 ];
 
 const SEVERITY_SAMPLE_IDS = ['fnd-idor-01', 'fnd-sqli-03', 'fnd-pkg-04', 'fnd-rate-05'];
@@ -37,6 +28,8 @@ export default function ScanComponentsDemoPage() {
   const [replayCount, setReplayCount] = useState(0);
   const [selectedFindingId, setSelectedFindingId] = useState<string>('fnd-idor-01');
   const sampleFinding = mockFindingsCompleted[0];
+  const unconfirmedFinding = mockFindingsCompleted[3];
+  const ignoredFinding = mockFindingsCompleted[4];
   const severityFindings = mockFindingsCompleted.filter((f) => SEVERITY_SAMPLE_IDS.includes(f.id));
 
   return (
@@ -49,7 +42,7 @@ export default function ScanComponentsDemoPage() {
                 Scan Components Internal Demo
               </h1>
               <p className="mt-1 text-sm text-text-muted">
-                Preview of ScoreGauge, TraceViewer, DiffViewer, PipelineStepper, and FindingCard from @agniparikshe/ui.
+                Preview of shared scan components from @agniparikshe/ui.
               </p>
             </div>
             <div className="rounded-lg border border-border bg-background-soft px-3 py-2 text-xs font-medium text-text-muted">
@@ -61,7 +54,7 @@ export default function ScanComponentsDemoPage() {
         <section className="space-y-4 rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-lg font-semibold text-text">1. ScoreGauge</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {SCORE_DEMOS.slice(0, 3).map((item) => (
+            {SCORE_DEMOS.map((item) => (
               <div key={item.label} className="flex flex-col items-center justify-center rounded-xl border border-border bg-background-soft p-5">
                 <ScoreGauge score={item.score} size={item.size} label={item.label} />
               </div>
@@ -69,13 +62,6 @@ export default function ScanComponentsDemoPage() {
             <div className="flex flex-col items-center justify-center rounded-xl border border-border bg-background-soft p-5">
               <ScoreGauge score={0} size="md" label="Loading state" loading />
             </div>
-          </div>
-          <div className="grid grid-cols-1 gap-4 border-t border-border pt-4 sm:grid-cols-3">
-            {SCORE_DEMOS.slice(3).map((item) => (
-              <div key={item.label} className="flex flex-col items-center rounded-xl border border-border bg-background-soft p-4">
-                <ScoreGauge score={item.score} size={item.size} label={item.label} />
-              </div>
-            ))}
           </div>
         </section>
 
@@ -103,10 +89,7 @@ export default function ScanComponentsDemoPage() {
         </section>
 
         <section className="space-y-4 rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
-          <div>
-            <h2 className="text-lg font-semibold text-text">4. PipelineStepper (All Statuses)</h2>
-            <p className="text-sm text-text-muted">Every scan stage from queued to completed and failed.</p>
-          </div>
+          <h2 className="text-lg font-semibold text-text">4. PipelineStepper (All Statuses)</h2>
           <div className="space-y-4">
             {PIPELINE_STATUSES.map((st) => (
               <div key={st} className="space-y-1.5">
@@ -118,10 +101,7 @@ export default function ScanComponentsDemoPage() {
         </section>
 
         <section className="space-y-4 rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
-          <div>
-            <h2 className="text-lg font-semibold text-text">5. FindingCard (Each Severity, Selected &amp; Unselected)</h2>
-            <p className="text-sm text-text-muted">Click any card to toggle which one is selected.</p>
-          </div>
+          <h2 className="text-lg font-semibold text-text">5. FindingCard (Each Severity)</h2>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {severityFindings.map((finding) => (
               <FindingCard
@@ -131,6 +111,30 @@ export default function ScanComponentsDemoPage() {
                 onSelect={(item) => setSelectedFindingId(item.id)}
               />
             ))}
+          </div>
+        </section>
+
+        <section className="space-y-6 rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-semibold text-text">6. FindingDetail (Confirmed, Unconfirmed &amp; Ignored)</h2>
+          {sampleFinding && (
+            <div className="rounded-xl border border-border p-4">
+              <div className="mb-3 font-mono text-xs font-semibold text-text-muted">Confirmed IDOR with trace &amp; patch</div>
+              <FindingDetail finding={sampleFinding} />
+            </div>
+          )}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            {unconfirmedFinding && (
+              <div className="rounded-xl border border-border p-4">
+                <div className="mb-3 font-mono text-xs font-semibold text-text-muted">Unconfirmed finding</div>
+                <FindingDetail finding={unconfirmedFinding} />
+              </div>
+            )}
+            {ignoredFinding && (
+              <div className="rounded-xl border border-border p-4">
+                <div className="mb-3 font-mono text-xs font-semibold text-text-muted">Ignored finding</div>
+                <FindingDetail finding={ignoredFinding} />
+              </div>
+            )}
           </div>
         </section>
       </div>
