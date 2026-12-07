@@ -52,6 +52,9 @@ export interface Patch {
   prUrl?: string;
   verification: 'pending' | 'verified' | 'failed';
   userActions: string[];
+  saferPrompt?: string;
+  rulesFile?: { fileName: string; content: string };
+  regressionTest?: { fileName: string; content: string };
 }
 
 export interface Finding {
@@ -68,6 +71,7 @@ export interface Finding {
   endLine: number;
   explanation: string;
   whyDangerous: string;
+  whyAiMakesThis?: string;
   evidenceSnippet: string;
   trace?: AttackTrace;
   patch?: Patch;

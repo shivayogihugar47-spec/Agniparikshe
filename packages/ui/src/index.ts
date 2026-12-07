@@ -16,3 +16,5 @@ export * from './components/BadgeSnippet';
 export * from './components/ScoreGauge';
 export * from './components/TraceViewer';
 export * from './components/DiffViewer';
+export * from './components/PipelineStepper';
+export * from './components/FindingCard';
