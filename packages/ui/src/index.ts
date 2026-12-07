@@ -18,3 +18,4 @@ export * from './components/TraceViewer';
 export * from './components/DiffViewer';
 export * from './components/PipelineStepper';
 export * from './components/FindingCard';
+export * from './components/FindingDetail';
