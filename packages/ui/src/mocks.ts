@@ -30,6 +30,8 @@ export const mockFindingsCompleted: Finding[] = [
       'The GET /orders/:id route retrieves order records directly by database ID without validating that the authenticated requester owns the corresponding tenant account or order record.',
     whyDangerous:
       'An attacker with any valid low-privilege user session can enumerate sequential order IDs to exfiltrate private billing details, PII, and customer credit card identifiers of arbitrary users.',
+    whyAiMakesThis:
+      'AI tools write the route so it works for one user and forget to check that the order belongs to the logged-in user.',
     evidenceSnippet:
       'router.get("/orders/:id", authenticateToken, async (req, res) => {\n  const order = await db.order.findUnique({\n    where: { id: req.params.id },\n  });\n  return res.json(order);\n});',
     trace: {
@@ -146,6 +148,27 @@ export const mockFindingsCompleted: Finding[] = [
         'Review organization multi-tenancy scoping across all order sub-routes',
         'Verify audit logs for unauthorized access to /orders/:id in the past 30 days',
       ],
+      saferPrompt:
+        'Build the orders API. Every route that returns or changes a record must check the record belongs to the logged-in user.',
+      rulesFile: {
+        fileName: '.cursorrules',
+        content:
+          'Always check record ownership before returning any record.\nNever trust an ID that comes from the URL.',
+      },
+      regressionTest: {
+        fileName: 'orders.idor.test.ts',
+        content: `import { describe, it, expect } from 'vitest';
+
+describe('GET /orders/:id IDOR protection', () => {
+  it('blocks User A from reading User B order', async () => {
+    const tokenA = await loginAs('userA@agniparikshe.test');
+    const res = await fetch('http://localhost:3000/api/orders/1042', {
+      headers: { Authorization: \`Bearer \${tokenA}\` },
+    });
+    expect([403, 404]).toContain(res.status);
+  });
+});`,
+      },
       diff: `--- a/apps/api/src/routes/orders.ts
 +++ b/apps/api/src/routes/orders.ts
 @@ -46,3 +46,7 @@
@@ -179,6 +202,8 @@ export const mockFindingsCompleted: Finding[] = [
       'Hardcoded live database connection string with plaintext credentials was detected in source control instead of runtime environment variables.',
     whyDangerous:
       'Anyone with read access to the repository can directly connect to the primary database, dump all customer tables, or modify transactional data.',
+    whyAiMakesThis:
+      'AI assistants often paste placeholder connection strings directly into client setup code to make local examples run right away.',
     evidenceSnippet:
       'const client = new pg.Pool({\n  connectionString: "post********************************************************",\n  ssl: { rejectUnauthorized: true }\n});',
     patch: {
@@ -191,6 +216,26 @@ export const mockFindingsCompleted: Finding[] = [
         'Revoke the compromised database user credentials immediately',
         'Verify database audit query logs for suspicious external IP connections',
       ],
+      saferPrompt:
+        'Connect to PostgreSQL using process.env.DATABASE_URL and never hardcode passwords or connection strings in source files.',
+      rulesFile: {
+        fileName: '.cursorrules',
+        content:
+          'Never hardcode API keys, tokens, or database URLs in code.\nRead all secrets from process.env and validate at startup.',
+      },
+      regressionTest: {
+        fileName: 'db-client.secrets.test.ts',
+        content: `import { readFileSync } from 'fs';
+import { describe, it, expect } from 'vitest';
+
+describe('Database client config', () => {
+  it('does not contain hardcoded postgres credentials', () => {
+    const src = readFileSync('packages/db/src/client.ts', 'utf8');
+    expect(src).not.toMatch(/postgres:\\/\\/[^$]/);
+    expect(src).toContain('process.env.DATABASE_URL');
+  });
+});`,
+      },
       diff: `--- a/packages/db/src/client.ts
 +++ b/packages/db/src/client.ts
 @@ -12,3 +12,3 @@
@@ -216,6 +261,8 @@ export const mockFindingsCompleted: Finding[] = [
       'Search query parameters are concatenated directly into raw SQL template strings without parameterization or sanitization.',
     whyDangerous:
       'Allows an attacker to bypass authentication checks, inject UNION-based extraction payloads, and tamper with database structures.',
+    whyAiMakesThis:
+      'AI tools often build SQL queries with string interpolation because it looks short and readable.',
     evidenceSnippet:
       'export async function searchUsers(orgId: string, filter: string) {\n  const query = `SELECT * FROM users WHERE org_id = \'${orgId}\' AND name LIKE \'%${filter}%\'`;\n  return db.query(query);\n}',
     patch: {
@@ -228,6 +275,26 @@ export const mockFindingsCompleted: Finding[] = [
         'Merged sandbox patch into main branch',
         'Automated regression attack suite passed cleanly',
       ],
+      saferPrompt:
+        'Write searchUsers using parameterized SQL placeholders ($1, $2) instead of template string interpolation.',
+      rulesFile: {
+        fileName: '.cursorrules',
+        content:
+          'Always use parameterized queries or prepared statements for SQL.\nNever interpolate user input into query strings.',
+      },
+      regressionTest: {
+        fileName: 'user-repo.sqli.test.ts',
+        content: `import { describe, it, expect, vi } from 'vitest';
+import { searchUsers } from './user-repo';
+
+describe('searchUsers SQL injection protection', () => {
+  it('passes filter as a bound parameter', async () => {
+    const spy = vi.fn().mockResolvedValue([]);
+    await searchUsers('org_1', "' OR '1'='1", spy);
+    expect(spy).toHaveBeenCalledWith(expect.stringContaining('$1'), ['org_1', "%' OR '1'='1%"]);
+  });
+});`,
+      },
       diff: `--- a/apps/api/src/repositories/user-repo.ts
 +++ b/apps/api/src/repositories/user-repo.ts
 @@ -41,4 +41,4 @@
@@ -331,6 +398,8 @@ export const mockFindingsCompleted: Finding[] = [
       'Session authentication cookies lacked strict SameSite and Secure flags during local and preview staging configurations.',
     whyDangerous:
       'Leaves user sessions vulnerable to cross-site request forgery and transmission over unencrypted network proxies.',
+    whyAiMakesThis:
+      'AI assistants copy local-development cookie defaults with secure: false so cookies work over plain HTTP.',
     evidenceSnippet:
       'res.cookie("sid", session.token, {\n  httpOnly: true,\n  secure: false,\n  sameSite: "lax"\n});',
     patch: {
@@ -341,6 +410,26 @@ export const mockFindingsCompleted: Finding[] = [
       userActions: [
         'Updated session cookie config with secure: true and sameSite: "strict"',
       ],
+      saferPrompt:
+        'Set session cookies with httpOnly: true, secure: true, and sameSite: "strict" in production.',
+      rulesFile: {
+        fileName: '.cursorrules',
+        content:
+          'Always set httpOnly, secure, and strict SameSite flags on authentication cookies.',
+      },
+      regressionTest: {
+        fileName: 'session-cookie.test.ts',
+        content: `import { describe, it, expect } from 'vitest';
+
+describe('Session cookie flags', () => {
+  it('enforces Secure and SameSite=Strict', async () => {
+    const res = await fetch('http://localhost:3000/api/auth/session', { method: 'POST' });
+    const cookie = res.headers.get('set-cookie') ?? '';
+    expect(cookie).toContain('Secure');
+    expect(cookie.toLowerCase()).toContain('samesite=strict');
+  });
+});`,
+      },
       diff: `--- a/apps/api/src/controllers/session.ts
 +++ b/apps/api/src/controllers/session.ts
 @@ -74,2 +74,2 @@
