@@ -75,7 +75,7 @@ export const FindingOverviewTab: React.FC<FindingOverviewTabProps> = ({
             <button
               type="button"
               onClick={() => setConfirmOpen(true)}
-              className="rounded-[8px] border border-border bg-white px-3.5 py-2 text-xs font-medium text-text shadow-xs transition-colors hover:bg-background-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              className="min-h-[40px] rounded-[8px] border border-border bg-white px-3.5 py-2 text-xs font-medium text-text shadow-xs transition-colors hover:bg-background-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:min-h-0"
             >
               Ignore this finding
             </button>

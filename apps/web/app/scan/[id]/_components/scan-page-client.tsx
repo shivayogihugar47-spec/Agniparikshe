@@ -1,6 +1,8 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
+import { Plus } from 'lucide-react';
 import { ErrorState, Skeleton } from '@agniparikshe/ui';
 import type { Finding, Scan } from '@agniparikshe/ui';
 import { getScan } from '@/lib/api/client';
@@ -103,7 +105,17 @@ export function ScanPageClient({ scanId }: ScanPageClientProps) {
   const activeFinding = scan.findings.find((f) => f.id === selectedFindingId) ?? null;
 
   return (
-    <>
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="font-mono text-xs text-text-muted">Scan ID: {scan.id}</span>
+        <Link
+          href="/scan/new"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-border bg-white px-3.5 py-2 text-xs font-medium text-text shadow-xs transition-colors hover:bg-background-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:min-h-0"
+        >
+          <Plus className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+          <span>Scan another repo</span>
+        </Link>
+      </div>
       {scan.status === 'failed' ? (
         <ScanFailedView scan={scan} selectedFindingId={selectedFindingId} onSelectFinding={handleSelectFinding} />
       ) : scan.status !== 'completed' ? (
@@ -122,6 +134,6 @@ export function ScanPageClient({ scanId }: ScanPageClientProps) {
         error={activeFinding ? errById[activeFinding.id] ?? null : null}
         onRetry={activeFinding ? retryById[activeFinding.id] : undefined}
       />
-    </>
+    </div>
   );
 }

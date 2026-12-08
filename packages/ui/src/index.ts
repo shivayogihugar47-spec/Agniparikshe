@@ -19,3 +19,5 @@ export * from './components/DiffViewer';
 export * from './components/PipelineStepper';
 export * from './components/FindingCard';
 export * from './components/FindingDetail';
+export * from './components/ScoreTrendChart';
+export * from './components/AttackReplayTheater';

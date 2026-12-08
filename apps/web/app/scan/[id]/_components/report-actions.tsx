@@ -75,7 +75,7 @@ export function ReportActions({ scanId, showBadge, onToggleBadge }: ReportAction
           type="button"
           onClick={handleOpenPr}
           disabled={prLoading}
-          className="inline-flex items-center gap-2 rounded-[8px] bg-brand px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+          className="inline-flex min-h-[40px] items-center gap-2 rounded-[8px] bg-brand px-4 py-2 text-sm font-medium text-white shadow-xs transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:min-h-0"
         >
           {prLoading ? <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" /> : <GitPullRequest className="h-4 w-4" aria-hidden="true" />}
           <span>{prLoading ? 'Opening PR...' : 'Open fix PR'}</span>
@@ -88,7 +88,7 @@ export function ReportActions({ scanId, showBadge, onToggleBadge }: ReportAction
             disabled={exportLoading}
             aria-expanded={exportOpen}
             aria-haspopup="menu"
-            className="inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-white px-3.5 py-2 text-sm font-medium text-text shadow-xs transition-colors hover:bg-background-soft disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+            className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-border bg-white px-3.5 py-2 text-sm font-medium text-text shadow-xs transition-colors hover:bg-background-soft disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:min-h-0"
           >
             <Download className="h-4 w-4 text-text-muted" aria-hidden="true" />
             <span>{exportLoading ? 'Exporting...' : 'Export report'}</span>
@@ -116,7 +116,7 @@ export function ReportActions({ scanId, showBadge, onToggleBadge }: ReportAction
           type="button"
           onClick={onToggleBadge}
           aria-expanded={showBadge}
-          className="inline-flex items-center gap-1.5 rounded-[8px] border border-border bg-white px-3.5 py-2 text-sm font-medium text-text shadow-xs transition-colors hover:bg-background-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+          className="inline-flex min-h-[40px] items-center gap-1.5 rounded-[8px] border border-border bg-white px-3.5 py-2 text-sm font-medium text-text shadow-xs transition-colors hover:bg-background-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 sm:min-h-0"
         >
           <Shield className="h-4 w-4 text-brand" aria-hidden="true" />
           <span>README badge</span>

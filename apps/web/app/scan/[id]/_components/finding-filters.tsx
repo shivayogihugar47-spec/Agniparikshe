@@ -116,7 +116,7 @@ export function FindingFilters({
           type="button"
           onClick={onClear}
           disabled={!hasFilters}
-          className="inline-flex items-center gap-1 rounded-[8px] border border-border bg-white px-2.5 py-1 text-xs font-medium text-text transition-colors hover:bg-background-soft disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+          className="inline-flex min-h-[40px] items-center gap-1 rounded-[8px] border border-border bg-white px-2.5 py-1 text-xs font-medium text-text transition-colors hover:bg-background-soft disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:min-h-0"
         >
           <X className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
           <span>Clear filters</span>
