@@ -31,7 +31,7 @@ export const LANDING_CONTENT = {
     navLinks: [
       { label: "How it works", href: "#how-it-works", external: false },
       { label: "Features", href: "#features", external: false },
-      { label: "Docs", href: "https://github.com/shivayogihugar47-spec/Agniparikshe#readme", external: true },
+      { label: "Docs", href: "/docs", external: false },
       { label: "GitHub", href: "https://github.com/shivayogihugar47-spec/Agniparikshe", external: true },
     ] as const satisfies readonly NavLink[],
     signInButtonText: "Sign in with GitHub",
@@ -180,11 +180,11 @@ export const LANDING_CONTENT = {
     resources: {
       heading: "Resources",
       links: [
-        { label: "Documentation", href: "https://github.com/shivayogihugar47-spec/Agniparikshe#readme", external: true },
-        { label: "How findings are proven", href: "#", external: false }, // TODO: link when page exists
-        { label: "Severity and scoring", href: "#", external: false }, // TODO: link when page exists
-        { label: "Supported stack", href: "#", external: false }, // TODO: link when page exists
-        { label: "Responsible use", href: "#", external: false }, // TODO: link when page exists
+        { label: "Documentation", href: "/docs", external: false },
+        { label: "How findings are proven", href: "/docs/how-findings-are-proven", external: false },
+        { label: "Severity and scoring", href: "/docs/severity-and-scoring", external: false },
+        { label: "Supported stack", href: "/docs/supported-stack", external: false },
+        { label: "Responsible use", href: "/docs/responsible-use", external: false },
       ] as const satisfies readonly NavLink[],
     },
     openSource: {
@@ -199,15 +199,15 @@ export const LANDING_CONTENT = {
     legal: {
       heading: "Legal",
       links: [
-        { label: "Privacy policy", href: "#", external: false }, // TODO: link when page exists
-        { label: "Terms of use", href: "#", external: false }, // TODO: link when page exists
-        { label: "Responsible use policy", href: "#", external: false }, // TODO: link when page exists
+        { label: "Privacy policy", href: "/privacy", external: false },
+        { label: "Terms of use", href: "/terms", external: false },
+        { label: "Responsible use policy", href: "/docs/responsible-use", external: false },
       ] as const satisfies readonly NavLink[],
     },
     bottomLinks: [
-      { label: "Privacy", href: "#", external: false }, // TODO: link when page exists
-      { label: "Terms", href: "#", external: false }, // TODO: link when page exists
-      { label: "Responsible use", href: "#", external: false }, // TODO: link when page exists
+      { label: "Privacy", href: "/privacy", external: false },
+      { label: "Terms", href: "/terms", external: false },
+      { label: "Responsible use", href: "/docs/responsible-use", external: false },
     ] as const satisfies readonly NavLink[],
   },
 } as const;
