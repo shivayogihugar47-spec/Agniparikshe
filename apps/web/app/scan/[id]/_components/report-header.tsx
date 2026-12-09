@@ -1,9 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { BadgeSnippet, ScoreGauge, SeverityBadge } from '@agniparikshe/ui';
 import type { Scan, Severity } from '@agniparikshe/ui';
-import { GitCommit } from 'lucide-react';
+import { GitCommit, History } from 'lucide-react';
+import { repoSlugFromUrl } from '@/lib/repo-slug';
 import { ReportActions } from './report-actions';
 
 interface ReportHeaderProps {
@@ -20,6 +22,7 @@ function getScoreVerdict(score: number): string {
 
 export function ReportHeader({ scan }: ReportHeaderProps) {
   const [showBadge, setShowBadge] = useState(false);
+  const repoSlug = repoSlugFromUrl(scan.repoUrl);
 
   return (
     <div className="space-y-5 rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
@@ -31,15 +34,26 @@ export function ReportHeader({ scan }: ReportHeaderProps) {
           </p>
         </div>
 
-        <div className="min-w-0 flex-1 space-y-4 w-full">
-          <div className="space-y-1.5 border-b border-border pb-4">
-            <h1 className="truncate font-mono text-sm font-semibold text-text sm:text-base">
-              {scan.repoUrl}
-            </h1>
-            <div className="inline-flex items-center gap-1.5 font-mono text-xs text-text-muted">
-              <GitCommit className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Commit {scan.commitSha.slice(0, 7)}</span>
+        <div className="min-w-0 w-full flex-1 space-y-4">
+          <div className="flex flex-col justify-between gap-2 border-b border-border pb-4 sm:flex-row sm:items-start">
+            <div className="min-w-0 space-y-1.5">
+              <h1 className="truncate font-mono text-sm font-semibold text-text sm:text-base">
+                {scan.repoUrl}
+              </h1>
+              <div className="inline-flex items-center gap-1.5 font-mono text-xs text-text-muted">
+                <GitCommit className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Commit {scan.commitSha.slice(0, 7)}</span>
+              </div>
             </div>
+            {repoSlug && (
+              <Link
+                href={`/repos/${repoSlug}`}
+                className="inline-flex min-h-[40px] shrink-0 items-center gap-1.5 self-start rounded-[8px] border border-border bg-background-soft px-3 py-1.5 text-xs font-medium text-text transition-colors hover:bg-stone-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:min-h-0"
+              >
+                <History className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
+                <span>Score history</span>
+              </Link>
+            )}
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">

@@ -106,7 +106,7 @@ export function FindingDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close details"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-[8px] border border-border bg-white text-text-muted transition-colors hover:bg-stone-100 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
+            className="inline-flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[8px] border border-border bg-white text-text-muted transition-colors hover:bg-stone-100 hover:text-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand sm:min-h-[32px] sm:min-w-[32px]"
           >
             <X className="h-4 w-4" aria-hidden="true" />
           </button>

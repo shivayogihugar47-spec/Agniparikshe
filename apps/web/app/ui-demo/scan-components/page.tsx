@@ -2,13 +2,16 @@
 
 import React, { useState } from 'react';
 import {
+  AttackReplayTheater,
   DiffViewer,
   FindingCard,
   FindingDetail,
   PipelineStepper,
   ScoreGauge,
+  ScoreTrendChart,
   TraceViewer,
   mockFindingsCompleted,
+  mockHistory,
 } from '@agniparikshe/ui';
 import type { ScanStatus } from '@agniparikshe/ui';
 
@@ -17,20 +20,16 @@ const SCORE_DEMOS = [
   { score: 62, size: 'md' as const, label: 'Score 62 (md)' },
   { score: 91, size: 'lg' as const, label: 'Score 91 (lg)' },
 ];
-
 const PIPELINE_STATUSES: readonly ScanStatus[] = [
   'queued', 'scanning', 'building_sandbox', 'attacking', 'fixing', 'verifying', 'completed', 'failed',
 ];
-
-const SEVERITY_SAMPLE_IDS = ['fnd-idor-01', 'fnd-sqli-03', 'fnd-pkg-04', 'fnd-rate-05'];
+const SEVERITY_IDS = ['fnd-idor-01', 'fnd-sqli-03', 'fnd-pkg-04', 'fnd-rate-05'];
 
 export default function ScanComponentsDemoPage() {
   const [replayCount, setReplayCount] = useState(0);
   const [selectedFindingId, setSelectedFindingId] = useState<string>('fnd-idor-01');
   const sampleFinding = mockFindingsCompleted[0];
-  const unconfirmedFinding = mockFindingsCompleted[3];
-  const ignoredFinding = mockFindingsCompleted[4];
-  const severityFindings = mockFindingsCompleted.filter((f) => SEVERITY_SAMPLE_IDS.includes(f.id));
+  const severityFindings = mockFindingsCompleted.filter((f) => SEVERITY_IDS.includes(f.id));
 
   return (
     <main className="min-h-screen bg-background-soft px-4 py-6 font-sans text-text sm:px-6 md:p-12">
@@ -38,12 +37,8 @@ export default function ScanComponentsDemoPage() {
         <header className="rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-col justify-between gap-3 border-b border-border pb-4 sm:flex-row sm:items-center">
             <div>
-              <h1 className="text-xl font-bold tracking-tight text-text sm:text-2xl">
-                Scan Components Internal Demo
-              </h1>
-              <p className="mt-1 text-sm text-text-muted">
-                Preview of shared scan components from @agniparikshe/ui.
-              </p>
+              <h1 className="text-xl font-bold tracking-tight text-text sm:text-2xl">Scan Components Internal Demo</h1>
+              <p className="mt-1 text-sm text-text-muted">Preview of shared scan components from @agniparikshe/ui.</p>
             </div>
             <div className="rounded-lg border border-border bg-background-soft px-3 py-2 text-xs font-medium text-text-muted">
               Internal page for the team. Not linked from the site.
@@ -68,28 +63,20 @@ export default function ScanComponentsDemoPage() {
         <section className="space-y-4 rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-lg font-semibold text-text">2. TraceViewer</h2>
-            <span className="rounded-md border border-border bg-background-soft px-2.5 py-1 font-mono text-xs text-text-muted">
-              Replays completed: {replayCount}
-            </span>
+            <span className="rounded-md border border-border bg-background-soft px-2.5 py-1 font-mono text-xs text-text-muted">Replays: {replayCount}</span>
           </div>
           <TraceViewer trace={sampleFinding?.trace} onReplayComplete={() => setReplayCount((c) => c + 1)} />
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <TraceViewer trace={undefined} />
-            <TraceViewer trace={undefined} loading />
-          </div>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2"><TraceViewer trace={undefined} /><TraceViewer trace={undefined} loading /></div>
         </section>
 
         <section className="space-y-4 rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
           <h2 className="text-lg font-semibold text-text">3. DiffViewer</h2>
           <DiffViewer diff={sampleFinding?.patch?.diff ?? ''} filePath={sampleFinding?.patch?.filesChanged[0]} />
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            <DiffViewer diff="" />
-            <DiffViewer diff="" loading />
-          </div>
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2"><DiffViewer diff="" /><DiffViewer diff="" loading /></div>
         </section>
 
         <section className="space-y-4 rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="text-lg font-semibold text-text">4. PipelineStepper (All Statuses)</h2>
+          <h2 className="text-lg font-semibold text-text">4. PipelineStepper</h2>
           <div className="space-y-4">
             {PIPELINE_STATUSES.map((st) => (
               <div key={st} className="space-y-1.5">
@@ -101,41 +88,36 @@ export default function ScanComponentsDemoPage() {
         </section>
 
         <section className="space-y-4 rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="text-lg font-semibold text-text">5. FindingCard (Each Severity)</h2>
+          <h2 className="text-lg font-semibold text-text">5. FindingCard</h2>
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
             {severityFindings.map((finding) => (
-              <FindingCard
-                key={finding.id}
-                finding={finding}
-                selected={finding.id === selectedFindingId}
-                onSelect={(item) => setSelectedFindingId(item.id)}
-              />
+              <FindingCard key={finding.id} finding={finding} selected={finding.id === selectedFindingId} onSelect={(i) => setSelectedFindingId(i.id)} />
             ))}
           </div>
         </section>
 
         <section className="space-y-6 rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
-          <h2 className="text-lg font-semibold text-text">6. FindingDetail (Confirmed, Unconfirmed &amp; Ignored)</h2>
-          {sampleFinding && (
-            <div className="rounded-xl border border-border p-4">
-              <div className="mb-3 font-mono text-xs font-semibold text-text-muted">Confirmed IDOR with trace &amp; patch</div>
-              <FindingDetail finding={sampleFinding} />
-            </div>
-          )}
+          <h2 className="text-lg font-semibold text-text">6. FindingDetail</h2>
+          {sampleFinding && <div className="rounded-xl border border-border p-4"><FindingDetail finding={sampleFinding} /></div>}
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-            {unconfirmedFinding && (
-              <div className="rounded-xl border border-border p-4">
-                <div className="mb-3 font-mono text-xs font-semibold text-text-muted">Unconfirmed finding</div>
-                <FindingDetail finding={unconfirmedFinding} />
-              </div>
-            )}
-            {ignoredFinding && (
-              <div className="rounded-xl border border-border p-4">
-                <div className="mb-3 font-mono text-xs font-semibold text-text-muted">Ignored finding</div>
-                <FindingDetail finding={ignoredFinding} />
-              </div>
-            )}
+            {mockFindingsCompleted[3] && <div className="rounded-xl border border-border p-4"><FindingDetail finding={mockFindingsCompleted[3]} /></div>}
+            {mockFindingsCompleted[4] && <div className="rounded-xl border border-border p-4"><FindingDetail finding={mockFindingsCompleted[4]} /></div>}
           </div>
+        </section>
+
+        <section className="space-y-4 rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-semibold text-text">7. ScoreTrendChart</h2>
+          <ScoreTrendChart points={mockHistory} />
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <ScoreTrendChart points={mockHistory.slice(0, 1)} />
+            <div className="space-y-4"><ScoreTrendChart points={[]} /><ScoreTrendChart points={[]} loading /></div>
+          </div>
+        </section>
+
+        <section className="space-y-4 rounded-xl border border-border bg-white p-5 shadow-sm sm:p-6">
+          <h2 className="text-lg font-semibold text-text">8. AttackReplayTheater</h2>
+          <AttackReplayTheater trace={sampleFinding?.trace} />
+          <AttackReplayTheater trace={undefined} />
         </section>
       </div>
     </main>
