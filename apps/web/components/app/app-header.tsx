@@ -11,7 +11,7 @@ import { UserAvatar } from './user-avatar';
 const NAV_LINKS = [
   { label: 'Dashboard', href: '/dashboard' },
   { label: 'New scan', href: '/scan/new' },
-  { label: 'Docs', href: '#' },
+  { label: 'Docs', href: '/docs' },
 ] as const;
 
 interface AppHeaderProps {
