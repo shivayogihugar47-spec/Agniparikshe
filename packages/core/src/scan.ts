@@ -11,6 +11,8 @@ export type ScanResult = Scan & { warnings: string[] };
 export interface ScanOptions {
   repoUrl?: string;
   scanId?: string;
+  /** Allow rules to use the network (the npm registry check). Off by default. */
+  checkRegistry?: boolean;
 }
 
 const SEVERITY_ORDER: Record<Finding['severity'], number> = {
@@ -48,7 +50,7 @@ function buildFindings(
     id: `${scanId}-${rule.id}-${index + 1}`,
     scanId,
     ruleId: rule.id,
-    title: rule.title,
+    title: hit.title ?? rule.title,
     severity,
     status: 'candidate',
     cwe: rule.cwe,
@@ -82,14 +84,19 @@ export async function scanWithRules(
   const startedAt = new Date().toISOString();
   const scanId = options.scanId ?? `scan-${Date.now()}`;
   const files = loadProject(rootDir);
-  const ctx: ScanContext = { rootDir, files };
-
   const warnings: string[] = [];
+  const ctx: ScanContext = {
+    rootDir,
+    files,
+    warnings,
+    checkRegistry: options.checkRegistry ?? false,
+  };
+
   const findings: Finding[] = [];
   for (const rule of ruleList) {
     const severity = lowerOneLevel(severityFromScore(rule.impact + rule.exploitability));
     try {
-      findings.push(...buildFindings(rule, scanId, severity, rule.run(ctx)));
+      findings.push(...buildFindings(rule, scanId, severity, await rule.run(ctx)));
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       warnings.push(`Rule ${rule.id} failed: ${message}`);

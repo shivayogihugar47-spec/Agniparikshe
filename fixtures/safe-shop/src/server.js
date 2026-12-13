@@ -7,9 +7,9 @@ const signupRoutes = require('./routes/signup');
 const app = express();
 app.use(express.json());
 
-// Auth middleware protects every data route.
+// Auth middleware protects every data route, and lookups are scoped to the user.
 app.get('/orders/:id', requireAuth, async (req, res) => {
-  const order = await db.orders.findOne({ id: req.params.id });
+  const order = await db.orders.findOne({ id: req.params.id, userId: req.user.id });
   res.json(order);
 });
 

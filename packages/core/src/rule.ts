@@ -11,6 +11,10 @@ export interface SourceFile {
 export interface ScanContext {
   rootDir: string;
   files: SourceFile[];
+  /** Warnings a rule wants to surface (for example an unknown network result). */
+  warnings?: string[];
+  /** When true a rule may use the network (for example the npm registry check). */
+  checkRegistry?: boolean;
 }
 
 /** A raw hit produced by a rule, before it is turned into a Finding. */
@@ -20,6 +24,8 @@ export interface RawFinding {
   endLine: number;
   evidence: string;
   detail?: string;
+  /** Optional per-finding title (for example the Next.js "Server Action" case). */
+  title?: string;
 }
 
 /** The shape every scanner rule must implement. */
@@ -33,5 +39,5 @@ export interface Rule {
   explanation: string;
   whyDangerous: string;
   whyAiMakesThis: string;
-  run(ctx: ScanContext): RawFinding[];
+  run(ctx: ScanContext): RawFinding[] | Promise<RawFinding[]>;
 }

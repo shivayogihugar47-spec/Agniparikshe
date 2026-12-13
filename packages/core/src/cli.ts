@@ -10,12 +10,13 @@ interface ParsedArgs {
   json: boolean;
   out?: string;
   failOn: Severity;
+  checkRegistry: boolean;
 }
 
 function fail(message: string): never {
   process.stderr.write(`${message}\n`);
   process.stderr.write(
-    'Usage: scan <path> [--json] [--out <file>] [--fail-on critical|high|medium|low]\n',
+    'Usage: scan <path> [--json] [--out <file>] [--fail-on critical|high|medium|low] [--check-registry]\n',
   );
   process.exit(2);
 }
@@ -29,11 +30,14 @@ function parseArgs(argv: string[]): ParsedArgs {
   let json = false;
   let out: string | undefined;
   let failOn: Severity = 'high';
+  let checkRegistry = false;
 
   while (args.length > 0) {
     const arg = args.shift() as string;
     if (arg === '--json') {
       json = true;
+    } else if (arg === '--check-registry') {
+      checkRegistry = true;
     } else if (arg === '--out') {
       out = args.shift();
       if (!out) fail('Missing value for --out');
@@ -51,7 +55,7 @@ function parseArgs(argv: string[]): ParsedArgs {
   }
 
   if (!target) fail('Missing path');
-  return { target, json, out, failOn };
+  return { target, json, out, failOn, checkRegistry };
 }
 
 function printSummary(result: ScanResult): void {
@@ -75,10 +79,10 @@ function printSummary(result: ScanResult): void {
 }
 
 async function main(): Promise<void> {
-  const { target, json, out, failOn } = parseArgs(process.argv.slice(2));
+  const { target, json, out, failOn, checkRegistry } = parseArgs(process.argv.slice(2));
   if (!fs.existsSync(target)) fail(`Path does not exist: ${target}`);
 
-  const result = await scanProject(target);
+  const result = await scanProject(target, { checkRegistry });
   if (out) fs.writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`);
   if (json) process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);
   else printSummary(result);
