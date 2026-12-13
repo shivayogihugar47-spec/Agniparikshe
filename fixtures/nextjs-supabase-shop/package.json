@@ -1,0 +1,14 @@
+{
+  "name": "nextjs-supabase-shop",
+  "private": true,
+  "dependencies": {
+    "next": "14.0.0",
+    "react": "18.2.0",
+    "@supabase/supabase-js": "2.45.0",
+    "agni-fake-package-xyz-123": "1.0.0"
+  },
+  "devDependencies": {
+    "typescript": "5.4.0",
+    "@types/node": "20.11.0"
+  }
+}
