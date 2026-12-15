@@ -1,8 +1,7 @@
-// SAMPLE sign-in. TODO: replace with real GitHub OAuth when the backend exists.
-//
-// This file only ever stores a fake, local demo session. It never stores any
-// real token or secret. All reads and writes are wrapped in try/catch and treat
-// any storage failure as "signed out".
+import {
+  signIn as nextAuthSignIn,
+  signOut as nextAuthSignOut,
+} from 'next-auth/react';
 
 export interface Session {
   name: string;
@@ -10,40 +9,28 @@ export interface Session {
   avatarUrl?: string;
 }
 
-const STORAGE_KEY = 'agni_session';
-
-const DEMO_SESSION: Session = {
-  name: 'Demo Developer',
-  username: 'demo-dev',
-};
-
-/** Save a sample session in the browser so the rest of the app can read it. */
-export function signIn(): void {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(DEMO_SESSION));
-  } catch {
-    // Storage is unavailable (private mode, quota, etc). Treat as signed out.
-  }
+/** Start the GitHub OAuth sign-in flow and redirect to `redirectTo` on success. */
+export async function signIn(redirectTo = '/dashboard'): Promise<void> {
+  await nextAuthSignIn('github', { redirectTo });
 }
 
-/** Remove the sample session from the browser. */
-export function signOut(): void {
-  try {
-    window.localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // Nothing to do - if we cannot write, we are already effectively signed out.
-  }
+/** Sign out of the current Auth.js session and redirect to /login. */
+export async function signOut(): Promise<void> {
+  await nextAuthSignOut({ redirectTo: '/login' });
 }
 
-/** Read the sample session, or null when there is none or storage is unusable. */
-export function getSession(): Session | null {
+/** Fetch the current session from /api/auth/session, or null when signed out. */
+export async function getSession(): Promise<Session | null> {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) {
+    const res = await fetch('/api/auth/session', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    });
+    if (!res.ok) {
       return null;
     }
 
-    const parsed: unknown = JSON.parse(raw);
+    const parsed: unknown = await res.json();
     if (typeof parsed !== 'object' || parsed === null) {
       return null;
     }
@@ -51,7 +38,8 @@ export function getSession(): Session | null {
     const candidate = parsed as Record<string, unknown>;
     if (
       typeof candidate.name !== 'string' ||
-      typeof candidate.username !== 'string'
+      typeof candidate.username !== 'string' ||
+      candidate.username.length === 0
     ) {
       return null;
     }
