@@ -2,9 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Flame, Menu, X } from "lucide-react";
+import { Flame, LogOut, Menu, X } from "lucide-react";
 import { LANDING_CONTENT } from "@/lib/landing-content";
 import { Button } from "@/components/ui/button";
+import { signOut } from "@/lib/auth/session";
+import { useSession } from "@/lib/auth/use-session";
+import { UserAvatar } from "@/components/app/user-avatar";
 
 function GithubIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
@@ -29,6 +32,12 @@ function GithubIcon(props: React.SVGProps<SVGSVGElement>) {
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = React.useState(false);
   const { header, brand } = LANDING_CONTENT;
+  const { session, ready } = useSession();
+
+  const handleSignOut = async () => {
+    setMobileMenuOpen(false);
+    await signOut();
+  };
 
   return (
     <header className="sticky top-0 z-50 w-full border-b border-border bg-background/95 backdrop-blur-xs">
@@ -64,17 +73,38 @@ export function Header() {
 
         {/* Desktop Actions */}
         <div className="hidden md:flex md:items-center md:gap-3">
-          <Link href="/login" tabIndex={-1}>
-            <Button
-              variant="secondary"
-              size="default"
-              className="gap-2"
-              aria-label="Sign in with GitHub repository"
-            >
-              <GithubIcon className="h-4 w-4" />
-              {header.signInButtonText}
-            </Button>
-          </Link>
+          {!ready ? (
+            <div className="flex items-center gap-2" aria-hidden="true">
+              <span className="h-8 w-8 rounded-full border border-border bg-background-soft" />
+              <span className="h-4 w-24 rounded-[4px] bg-background-soft" />
+            </div>
+          ) : session ? (
+            <div className="flex items-center gap-2">
+              <UserAvatar session={session} />
+              <span className="text-sm font-medium text-text">{session.username}</span>
+              <Button
+                variant="secondary"
+                size="default"
+                onClick={handleSignOut}
+                className="gap-1.5"
+              >
+                <LogOut className="h-3.5 w-3.5 text-text-muted" aria-hidden="true" />
+                Sign out
+              </Button>
+            </div>
+          ) : (
+            <Link href="/login" tabIndex={-1}>
+              <Button
+                variant="secondary"
+                size="default"
+                className="gap-2"
+                aria-label="Sign in with GitHub repository"
+              >
+                <GithubIcon className="h-4 w-4" />
+                {header.signInButtonText}
+              </Button>
+            </Link>
+          )}
           <Link href="/scan/new" tabIndex={-1}>
             <Button variant="default" size="default">
               {header.scanButtonText}
@@ -117,15 +147,37 @@ export function Header() {
               </Link>
             ))}
             <div className="mt-3 flex flex-col gap-2.5 border-t border-border pt-4">
-              <Link href="/login" tabIndex={-1} className="w-full">
-                <Button
-                  variant="secondary"
-                  className="w-full justify-center gap-2"
-                >
-                  <GithubIcon className="h-4 w-4" />
-                  {header.signInButtonText}
-                </Button>
-              </Link>
+              {!ready ? (
+                <div className="flex items-center gap-2" aria-hidden="true">
+                  <span className="h-8 w-8 rounded-full border border-border bg-background-soft" />
+                  <span className="h-4 w-24 rounded-[4px] bg-background-soft" />
+                </div>
+              ) : session ? (
+                <>
+                  <div className="flex items-center gap-2">
+                    <UserAvatar session={session} />
+                    <span className="text-sm font-medium text-text">{session.username}</span>
+                  </div>
+                  <Button
+                    variant="secondary"
+                    className="w-full justify-center gap-1.5"
+                    onClick={handleSignOut}
+                  >
+                    <LogOut className="h-4 w-4 text-text-muted" aria-hidden="true" />
+                    Sign out
+                  </Button>
+                </>
+              ) : (
+                <Link href="/login" tabIndex={-1} className="w-full">
+                  <Button
+                    variant="secondary"
+                    className="w-full justify-center gap-2"
+                  >
+                    <GithubIcon className="h-4 w-4" />
+                    {header.signInButtonText}
+                  </Button>
+                </Link>
+              )}
               <Link
                 href="/scan/new"
                 tabIndex={-1}
