@@ -19,6 +19,25 @@ function getSafeNext(raw: string | null): string {
   return raw;
 }
 
+function getAuthErrorMessage(code: string | null): string | null {
+  if (!code) {
+    return null;
+  }
+  switch (code) {
+    case 'AccessDenied':
+      return 'GitHub sign-in was cancelled or access was denied.';
+    case 'Configuration':
+      return 'Sign-in is not configured on this server. Ask the team to add the GitHub OAuth settings.';
+    case 'OAuthSignin':
+    case 'OAuthCallback':
+    case 'OAuthCreateAccount':
+    case 'Callback':
+      return 'Could not complete GitHub sign-in. Please try again.';
+    default:
+      return 'Sign-in failed. Please try again.';
+  }
+}
+
 const REASSURANCE = [
   {
     Icon: GitPullRequest,
@@ -38,18 +57,52 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { session, ready } = useSession();
+  const [configured, setConfigured] = React.useState<boolean | null>(null);
+  const [signingIn, setSigningIn] = React.useState(false);
+
+  const safeNext = getSafeNext(searchParams.get('next'));
+  const authError = getAuthErrorMessage(searchParams.get('error'));
 
   // If a session already exists, skip the sign-in screen.
   React.useEffect(() => {
     if (ready && session) {
-      router.replace('/dashboard');
+      router.replace(safeNext);
     }
-  }, [ready, session, router]);
+  }, [ready, session, router, safeNext]);
 
-  const handleSignIn = () => {
-    signIn();
-    router.push(getSafeNext(searchParams.get('next')));
+  React.useEffect(() => {
+    let cancelled = false;
+    fetch('/api/auth/status', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : { configured: false }))
+      .then((data: { configured?: boolean }) => {
+        if (!cancelled) {
+          setConfigured(Boolean(data?.configured));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setConfigured(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const handleSignIn = async () => {
+    if (configured === false || signingIn) {
+      return;
+    }
+    setSigningIn(true);
+    try {
+      await signIn(safeNext);
+    } catch {
+      setSigningIn(false);
+    }
   };
+
+  const isNotConfigured = configured === false;
 
   return (
     <div className="w-full max-w-[420px]">
@@ -66,13 +119,32 @@ function LoginForm() {
           </p>
         </div>
 
+        {isNotConfigured && (
+          <div
+            role="alert"
+            className="mt-5 rounded-[8px] border border-border bg-background-soft px-3.5 py-2.5 text-sm text-text-muted"
+          >
+            Sign-in is not configured on this server. Ask the team to add the GitHub OAuth settings.
+          </div>
+        )}
+
+        {!isNotConfigured && authError && (
+          <div
+            role="alert"
+            className="mt-5 rounded-[8px] border border-border bg-background-soft px-3.5 py-2.5 text-sm text-text"
+          >
+            {authError}
+          </div>
+        )}
+
         <Button
           size="lg"
           className="mt-6 w-full justify-center gap-2"
           onClick={handleSignIn}
+          disabled={isNotConfigured || configured === null || signingIn}
         >
           <GithubIcon className="h-5 w-5" />
-          Continue with GitHub
+          {signingIn ? 'Redirecting to GitHub...' : 'Continue with GitHub'}
         </Button>
 
         <ul className="mt-6 space-y-3">
