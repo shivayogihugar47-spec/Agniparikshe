@@ -21,7 +21,6 @@ export function HowItWorks() {
           </p>
         </div>
 
-        {/* 5 Steps in a row on desktop, stacked on mobile */}
         <div className="mt-12 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:gap-4">
           {howItWorks.steps.map((step) => (
             <Card

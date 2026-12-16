@@ -9,9 +9,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
   await connection();
   const { slug } = await params;
 
-  const owner = await getOwner(request);
-  const unauthorized = requireOwner();
-  if (unauthorized) return unauthorized;
+  const owner = await getOwner();
+  if (!owner) return requireOwner();
 
   const records = await listScanRecords(owner);
   const points: ScoreHistoryPoint[] = records

@@ -43,9 +43,8 @@ export async function POST(request: Request) {
     );
   }
 
-  const owner = await getOwner(request);
-  const unauthorized = requireOwner();
-  if (unauthorized) return unauthorized;
+  const owner = await getOwner();
+  if (!owner) return requireOwner();
 
   if (!canStartScan(owner)) {
     return Response.json(
@@ -73,12 +72,11 @@ export async function POST(request: Request) {
 }
 
 /** List the signed-in owner's scans, newest first. */
-export async function GET(request: Request) {
+export async function GET() {
   await connection();
 
-  const owner = await getOwner(request);
-  const unauthorized = requireOwner();
-  if (unauthorized) return unauthorized;
+  const owner = await getOwner();
+  if (!owner) return requireOwner();
 
   const records = await listScanRecords(owner);
   const scans = records

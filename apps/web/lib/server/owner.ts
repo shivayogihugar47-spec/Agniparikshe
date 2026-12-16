@@ -1,31 +1,25 @@
 // server-only code
 
+import { auth } from '@/auth';
+
 /**
- * Real GitHub sign-in is not merged yet (`apps/web/auth.ts` does not exist).
+ * Return the signed-in GitHub username from the Auth.js session, or null when
+ * nobody is signed in.
  *
- * TODO: when GitHub OAuth lands, flip this to read the real session:
- *   import { auth } from '@/auth';
- *   const session = await auth();
- *   return session?.user?.login ?? null;
- * Until then every scan belongs to the single local owner.
+ * Real GitHub sign-in lives in `apps/web/auth.ts`. If that file is ever removed
+ * again, restore the old single-owner fallback by returning the constant
+ * "local" here instead of reading the session.
  */
-const REAL_SIGN_IN_ENABLED = false;
-
-const LOCAL_OWNER = 'local';
-
-/** Return the signed-in GitHub username, or "local" while sign-in is missing. */
-export async function getOwner(request: Request): Promise<string> {
-  // TODO: use `request` to read the real session once auth.ts exists.
-  void request;
-  return LOCAL_OWNER;
+export async function getOwner(): Promise<string | null> {
+  try {
+    const session = await auth();
+    return session?.username ?? null;
+  } catch {
+    return null;
+  }
 }
 
-/**
- * Return a 401 JSON response when real sign-in exists but nobody is signed in.
- * Returns null while sign-in is not wired up, so routes stay open locally.
- */
-export function requireOwner(): Response | null {
-  if (!REAL_SIGN_IN_ENABLED) return null;
-  // TODO: return 401 when the session is missing.
+/** The 401 response returned when a request has no signed-in GitHub user. */
+export function requireOwner(): Response {
   return Response.json({ error: 'Please sign in to continue.' }, { status: 401 });
 }

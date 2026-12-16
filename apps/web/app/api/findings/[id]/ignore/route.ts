@@ -34,9 +34,8 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     );
   }
 
-  const owner = await getOwner(request);
-  const unauthorized = requireOwner();
-  if (unauthorized) return unauthorized;
+  const owner = await getOwner();
+  if (!owner) return requireOwner();
 
   const match = SCAN_ID_IN_FINDING.exec(id);
   const record = match ? await getScanRecord(match[1]) : null;

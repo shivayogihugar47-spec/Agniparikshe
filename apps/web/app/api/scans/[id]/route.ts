@@ -7,9 +7,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   await connection();
   const { id } = await params;
 
-  const owner = await getOwner(request);
-  const unauthorized = requireOwner();
-  if (unauthorized) return unauthorized;
+  const owner = await getOwner();
+  if (!owner) return requireOwner();
 
   const record = await getScanRecord(id);
   if (!record || record.owner !== owner) {
