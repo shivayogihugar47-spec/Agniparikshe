@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { Flame, LogOut, Menu, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { signOut, type Session } from '@/lib/auth/session';
@@ -20,7 +20,6 @@ interface AppHeaderProps {
 
 export function AppHeader({ session }: AppHeaderProps) {
   const pathname = usePathname();
-  const router = useRouter();
   const [menuOpen, setMenuOpen] = React.useState(false);
 
   React.useEffect(() => {
@@ -36,10 +35,9 @@ export function AppHeader({ session }: AppHeaderProps) {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [menuOpen]);
 
-  const handleSignOut = () => {
-    signOut();
+  const handleSignOut = async () => {
     setMenuOpen(false);
-    router.push('/login');
+    await signOut();
   };
 
   const isActive = (href: string) =>
