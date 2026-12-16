@@ -168,6 +168,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@agniparikshe/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@agniparikshe/ui':
         specifier: workspace:*
         version: link:../../packages/ui

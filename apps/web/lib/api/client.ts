@@ -29,6 +29,10 @@ const USE_MOCK: boolean =
     : process.env.NEXT_PUBLIC_USE_MOCK === 'true' ||
       process.env.NEXT_PUBLIC_USE_MOCK === '1';
 
+// Steps that need the (not built yet) attack sandbox.
+const NOT_AVAILABLE =
+  'This step is not available yet. It needs the attack sandbox, which is still being built.';
+
 /**
  * Simulates network latency between 400ms and 800ms.
  */
@@ -42,18 +46,25 @@ function fakeDelay(min = 400, max = 800): Promise<void> {
  */
 async function fetchJson<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch(url, {
+    ...options,
+    credentials: 'same-origin',
     headers: {
       'Content-Type': 'application/json',
       ...options?.headers,
     },
-    ...options,
   });
 
   if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(
-      `API request failed: ${response.status} ${response.statusText} - ${errorText}`
-    );
+    let message = 'Something went wrong. Please try again.';
+    try {
+      const data = (await response.json()) as { error?: unknown };
+      if (data && typeof data.error === 'string' && data.error) {
+        message = data.error;
+      }
+    } catch {
+      // No JSON body; keep the plain fallback message.
+    }
+    throw new Error(message);
   }
 
   return response.json() as Promise<T>;
@@ -84,7 +95,7 @@ export async function startScan(repoUrl: string): Promise<Scan> {
 
   return fetchJson<Scan>('/api/scans', {
     method: 'POST',
-    body: JSON.stringify({ repoUrl }),
+    body: JSON.stringify({ repoUrl, confirmedOwnership: true }),
   });
 }
 
@@ -154,9 +165,7 @@ export async function attackFinding(id: string): Promise<AttackTrace> {
     };
   }
 
-  return fetchJson<AttackTrace>(`/api/findings/${id}/attack`, {
-    method: 'POST',
-  });
+  throw new Error(NOT_AVAILABLE);
 }
 
 /**
@@ -179,9 +188,7 @@ export async function fixFinding(id: string): Promise<Patch> {
     };
   }
 
-  return fetchJson<Patch>(`/api/findings/${id}/fix`, {
-    method: 'POST',
-  });
+  throw new Error(NOT_AVAILABLE);
 }
 
 /**
@@ -197,9 +204,7 @@ export async function openFixPr(scanId: string): Promise<PrResult> {
     };
   }
 
-  return fetchJson<PrResult>(`/api/scans/${scanId}/pr`, {
-    method: 'POST',
-  });
+  throw new Error(NOT_AVAILABLE);
 }
 
 /**
@@ -256,7 +261,5 @@ export async function exportReport(
     };
   }
 
-  return fetchJson<ReportExport>(
-    `/api/reports/${scanId}?format=${encodeURIComponent(format)}`
-  );
+  throw new Error(NOT_AVAILABLE);
 }
