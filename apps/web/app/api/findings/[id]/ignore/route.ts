@@ -11,6 +11,9 @@ interface IgnoreRequestBody {
 
 /** Mark a finding as ignored with a short audit reason. */
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
+  const owner = await getOwner();
+  if (!owner) return requireOwner();
+
   const { id } = await params;
 
   let body: IgnoreRequestBody | null = null;
@@ -33,9 +36,6 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       { status: 400 },
     );
   }
-
-  const owner = await getOwner();
-  if (!owner) return requireOwner();
 
   const match = SCAN_ID_IN_FINDING.exec(id);
   const record = match ? await getScanRecord(match[1]) : null;
