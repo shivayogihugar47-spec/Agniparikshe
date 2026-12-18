@@ -22,12 +22,10 @@ export interface ReportExport {
   content: string;
 }
 
-// NEXT_PUBLIC_USE_MOCK defaults to true
-const USE_MOCK: boolean =
-  process.env.NEXT_PUBLIC_USE_MOCK === undefined
-    ? true
-    : process.env.NEXT_PUBLIC_USE_MOCK === 'true' ||
-      process.env.NEXT_PUBLIC_USE_MOCK === '1';
+// The real scanner is the default. Sample data is used ONLY when
+// NEXT_PUBLIC_USE_MOCK is exactly "true"; when it is unset (or anything else),
+// the real API is used.
+const USE_MOCK: boolean = process.env.NEXT_PUBLIC_USE_MOCK === 'true';
 
 // Steps that need the (not built yet) attack sandbox.
 const NOT_AVAILABLE =

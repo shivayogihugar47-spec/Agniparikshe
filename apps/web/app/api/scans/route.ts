@@ -20,6 +20,9 @@ interface ScanRequestBody {
 
 /** Submit a new scan for a public GitHub repository. */
 export async function POST(request: Request) {
+  const owner = await getOwner();
+  if (!owner) return requireOwner();
+
   let body: ScanRequestBody | null = null;
   try {
     body = (await request.json()) as ScanRequestBody;
@@ -42,9 +45,6 @@ export async function POST(request: Request) {
       { status: 400 },
     );
   }
-
-  const owner = await getOwner();
-  if (!owner) return requireOwner();
 
   if (!canStartScan(owner)) {
     return Response.json(

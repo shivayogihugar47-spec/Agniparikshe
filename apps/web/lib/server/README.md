@@ -1,7 +1,7 @@
 # Real scanner (server side)
 
-This folder connects the website to the real `@agniparikshe/core` scanner. It is
-used only when `NEXT_PUBLIC_USE_MOCK=false`; sample data stays the default.
+This folder connects the website to the real `@agniparikshe/core` scanner. This
+is the default; sample data is used only when `NEXT_PUBLIC_USE_MOCK=true`.
 
 ## How the flow works
 
