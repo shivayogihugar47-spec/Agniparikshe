@@ -58,10 +58,9 @@ async function main(): Promise<void> {
   }
 
   for (const recipe of outcome.results) {
-    const label = recipe.exploitSucceeded ? 'CONFIRMED' : 'BLOCKED';
+    const label = recipe.skipped ? 'SKIPPED' : recipe.exploitSucceeded ? 'CONFIRMED' : 'BLOCKED';
     console.log(`${label}  ${recipe.recipe}  ${recipe.resourceName} (${recipe.resourcePath})`);
-    console.log(`  ${recipe.trace.checkerMessage}`);
-    if (recipe.skipped) console.log(`  Skipped: ${recipe.skipped}`);
+    console.log(`  ${recipe.skipped ?? recipe.trace.checkerMessage}`);
     for (const step of recipe.trace.steps) console.log(`    ${step.index}. ${step.description}`);
     console.log('');
   }
