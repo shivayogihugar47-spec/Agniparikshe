@@ -186,7 +186,9 @@ async function applyResult(
   const hints = hintsFor(resource);
 
   for (const finding of ctx.findings) {
-    if (ctx.updated.has(finding.id)) continue;
+    const existing = ctx.updated.get(finding.id);
+    // Keep a confirmed proof; only let a new confirmed attack replace an unconfirmed one.
+    if (existing && (existing.status === 'confirmed' || !result.exploitSucceeded)) continue;
     if (!result.ruleIds.includes(finding.ruleId)) continue;
     if (!isInside(finding.filePath, entry.folderRel)) continue;
     if (!(await sourceMatches(ctx, finding.filePath, hints))) continue;

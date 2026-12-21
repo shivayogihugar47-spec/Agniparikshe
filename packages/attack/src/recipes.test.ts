@@ -38,6 +38,9 @@ interface FakeOptions {
   ownershipCheck?: boolean;
   failLogin?: boolean;
   failBaseline?: boolean;
+  listAll?: boolean;
+  noList?: boolean;
+  acceptAnyToken?: boolean;
 }
 
 function json(status: number, body: unknown): SandboxResponse {
@@ -59,7 +62,15 @@ function fakeClient(options: FakeOptions = {}): RequestFn {
       const headers = req.headers ?? {};
       const authKey = Object.keys(headers).find((key) => key.toLowerCase() === 'authorization');
       const token = authKey ? headers[authKey].replace(/^Bearer /, '') : '';
-      const user = byToken.get(token);
+      const user = options.acceptAnyToken && token.length > 0 ? USERS[0] : byToken.get(token);
+
+      if (req.path === '/orders') {
+        if (options.noList) return json(404, { error: 'Not found' });
+        if (!user) return json(401, { error: 'Unauthorized' });
+        const orders = Object.values(ORDERS);
+        return json(200, options.listAll ? orders : orders.filter((order) => order.userId === user.id));
+      }
+
       if (!user) return json(401, { error: 'Unauthorized' });
       const order = ORDERS[req.path.split('/').pop() ?? ''];
       if (!order) return json(404, { error: 'Not found' });
@@ -106,5 +117,47 @@ describe('runRecipes', () => {
     const crossUser = run.results.find((result) => result.recipe === 'cross-user-read');
     expect(crossUser?.exploitSucceeded).toBe(false);
     expect(crossUser?.skipped).toContain('skipped');
+  });
+
+  it('confirms a cross-user list read and masks the trace', async () => {
+    const run = await runRecipes(config, fakeClient({ listAll: true }));
+    const list = run.results.find((result) => result.recipe === 'cross-user-list-read');
+    expect(list).toBeDefined();
+    expect(list?.exploitSucceeded).toBe(true);
+    expect(list?.trace.checkerMessage).toBe("Alice received Bob's private order data from the order list (fields: item, address).");
+    const serialized = JSON.stringify(list?.trace);
+    expect(serialized).not.toContain('tok-alice');
+    expect(serialized).not.toContain('FAKE-bob-pass-0000');
+  });
+
+  it('reports the list read as blocked when the app filters the list by owner', async () => {
+    const run = await runRecipes(config, fakeClient());
+    const list = run.results.find((result) => result.recipe === 'cross-user-list-read');
+    expect(list?.exploitSucceeded).toBe(false);
+    expect(list?.trace.checkerMessage).toBe("Attack blocked: the attack response did not contain the owner's private values.");
+  });
+
+  it('skips the list read when the app has no list route', async () => {
+    const run = await runRecipes(config, fakeClient({ noList: true }));
+    const list = run.results.find((result) => result.recipe === 'cross-user-list-read');
+    expect(list?.exploitSucceeded).toBe(false);
+    expect(list?.skipped).toBe('The app has no order list route, so this check was skipped.');
+  });
+
+  it('confirms an invalid-token read when the app never checks the token', async () => {
+    const run = await runRecipes(config, fakeClient({ acceptAnyToken: true }));
+    const invalid = run.results.find((result) => result.recipe === 'invalid-token-read');
+    expect(invalid).toBeDefined();
+    expect(invalid?.exploitSucceeded).toBe(true);
+    expect(invalid?.trace.checkerMessage).toBe("Alice's private order data was returned with an invalid login token (fields: item, address).");
+    const serialized = JSON.stringify(invalid?.trace);
+    expect(serialized).not.toContain('agniparikshe-invalid-token');
+  });
+
+  it('reports the invalid-token read as blocked when the app checks the token', async () => {
+    const run = await runRecipes(config, fakeClient());
+    const invalid = run.results.find((result) => result.recipe === 'invalid-token-read');
+    expect(invalid?.exploitSucceeded).toBe(false);
+    expect(invalid?.trace.checkerMessage).toBe('Attack blocked: the app refused the request (HTTP 401).');
   });
 });

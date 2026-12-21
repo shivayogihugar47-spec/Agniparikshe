@@ -12,7 +12,7 @@ sandboxed app copy.
 
 - Reads an `agniparikshe.attack.json` file that names two fake test users, the
   login route, and one or more resources.
-- Runs two deterministic recipes per resource.
+- Runs four deterministic read-only recipes per resource.
 - Records each request/response as a trace step with secrets masked and bodies
   truncated. The decision is made by plain code (`checker.ts`), never by an AI.
 - Builds an "immunize" bundle for a confirmed finding: plain user actions, a
@@ -49,13 +49,19 @@ only ever reached inside the sandbox, with these throwaway accounts.
 `validateConfig` never throws; it returns `{ ok: true, config }` or
 `{ ok: false, error }` with a plain message.
 
-## The two recipes
+## The four recipes
 
 - **cross-user-read** (candidate rule `AGNI-AUTHZ-001`): one user reads their own
   record (the baseline), then the other user reads it with their token. Both
   directions are tried and it stops at the first leak.
+- **cross-user-list-read** (candidate rule `AGNI-AUTHZ-001`): the attacker asks
+  for the whole collection (the resource path without its `{id}`) and the
+  response is checked for the other user's private values.
 - **no-login-read** (candidate rules `AGNI-AUTH-001`, `AGNI-AUTH-002`): the
   owner's record is requested again with no login at all.
+- **invalid-token-read** (candidate rules `AGNI-AUTH-001`, `AGNI-AUTH-002`): the
+  owner's record is requested again with a token the app never issued, which
+  proves whether the login is really checked.
 
 A leak means the attacker received the owner's private data. If the app refuses
 the request (for example `HTTP 403`), the result is BLOCKED.

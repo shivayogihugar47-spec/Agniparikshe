@@ -66,7 +66,11 @@ export interface AttackConfig {
   resources: AttackResource[];
 }
 
-export type RecipeId = 'cross-user-read' | 'no-login-read';
+export type RecipeId =
+  | 'cross-user-read'
+  | 'cross-user-list-read'
+  | 'no-login-read'
+  | 'invalid-token-read';
 
 /** Result of running one recipe against one resource. */
 export interface RecipeResult {
