@@ -2,7 +2,12 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  transpilePackages: ["@agniparikshe/ui", "@agniparikshe/core"],
+  transpilePackages: [
+    "@agniparikshe/ui",
+    "@agniparikshe/core",
+    "@agniparikshe/sandbox",
+    "@agniparikshe/attack",
+  ],
   // The core scanner imports the TypeScript compiler; keep it out of the bundle.
   serverExternalPackages: ["typescript"],
   cacheComponents: true,

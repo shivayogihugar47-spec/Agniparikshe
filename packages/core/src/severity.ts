@@ -1,4 +1,5 @@
-import type { Finding, Severity } from './types';
+import type { Rule } from './rule';
+import type { Finding, FindingStatus, Severity } from './types';
 
 const SEVERITY_WEIGHT: Record<Severity, number> = {
   critical: 25,
@@ -43,6 +44,19 @@ export function calculateScore(findings: Finding[]): number {
     score -= weight * multiplier;
   }
   return Math.max(0, Math.round(score));
+}
+
+/**
+ * Full severity (impact plus exploitability) for a `confirmed` finding; one
+ * level lower for every other status. `confirmed` means an attack proved it,
+ * so the score card shows the full weight; anything else stays a candidate.
+ */
+export function severityForStatus(
+  rule: Pick<Rule, 'impact' | 'exploitability'>,
+  status: FindingStatus,
+): Severity {
+  const full = severityFromScore(rule.impact + rule.exploitability);
+  return status === 'confirmed' ? full : lowerOneLevel(full);
 }
 
 /** Count findings by severity. */

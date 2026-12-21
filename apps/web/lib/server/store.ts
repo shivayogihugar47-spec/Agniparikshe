@@ -19,7 +19,7 @@ export interface ScanRecord {
 
 const DATA_DIR = path.join(process.cwd(), '.data', 'scans');
 const SCAN_ID_PATTERN = /^scan-[0-9]+-[0-9a-f]{8}$/;
-const STALE_AFTER_MS = 10 * 60 * 1000;
+const STALE_AFTER_MS = 15 * 60 * 1000;
 
 /** Create a fresh scan id: "scan-<timestamp>-<8 random hex>". */
 export function newScanId(): string {
