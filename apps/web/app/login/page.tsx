@@ -160,19 +160,19 @@ function LoginForm() {
       <p className="mt-4 text-center text-xs leading-relaxed text-text-muted">
         By continuing you agree to the{' '}
         <Link
-          href="#"
+          href="/terms"
           className="text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           Terms
         </Link>{' '}
         and the{' '}
         <Link
-          href="#"
+          href="/docs/responsible-use"
           className="text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
         >
           Responsible use policy
         </Link>
-        .{/* TODO: link when page exists */}
+        .
       </p>
 
       <div className="mt-6 text-center">

@@ -3,39 +3,15 @@ import { ArrowDownRight, ArrowUpRight } from 'lucide-react';
 import {
   ScoreGauge,
   SeverityBadge,
-  type ScanStatus,
   type Severity,
 } from '@agniparikshe/ui';
 import { Card } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatRelativeTime, type RepoSummary } from '@/lib/dashboard/repo-summary';
+import { isScanRunning, scanStatusLabel, scanStatusTone } from './dashboard-utils';
 
 const SEVERITY_ORDER: readonly Severity[] = ['critical', 'high', 'medium', 'low'];
-
-function isInProgress(status: ScanStatus): boolean {
-  return status !== 'completed' && status !== 'failed';
-}
-
-function scanStatusLabel(status: ScanStatus): string {
-  if (status === 'completed') {
-    return 'Completed';
-  }
-  if (status === 'failed') {
-    return 'Failed';
-  }
-  return 'In progress';
-}
-
-function scanStatusTone(status: ScanStatus): string {
-  if (status === 'completed') {
-    return 'border-success/20 bg-success-tint text-success';
-  }
-  if (status === 'failed') {
-    return 'border-critical/20 bg-critical-tint text-critical';
-  }
-  return 'border-brand/20 bg-brand-tint text-brand';
-}
 
 function ScoreTrend({ delta }: { readonly delta: number | null }) {
   if (delta === null) {
@@ -63,7 +39,7 @@ function ScoreTrend({ delta }: { readonly delta: number | null }) {
 }
 
 export function RepoCard({ repo }: { readonly repo: RepoSummary }) {
-  const inProgress = isInProgress(repo.latest.status);
+  const inProgress = isScanRunning(repo.latest.status);
 
   return (
     <Card className="justify-between gap-5 p-5">

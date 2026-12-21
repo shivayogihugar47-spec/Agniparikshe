@@ -146,12 +146,12 @@ export function NewScanForm() {
               Attacks run only on a private sandbox copy of your code, with fake users and fake
               data. Your live site is never touched.{' '}
               <Link
-                href="#"
+                href="/docs/responsible-use"
                 className="text-brand underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand"
               >
                 Read the responsible use policy
               </Link>
-              .{/* TODO: link when page exists */}
+              .
             </p>
 
             <p role="status" aria-live="polite" className="sr-only">

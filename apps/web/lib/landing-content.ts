@@ -172,10 +172,9 @@ export const LANDING_CONTENT = {
       links: [
         { label: "How it works", href: "#how-it-works", external: false },
         { label: "Features", href: "#features", external: false },
-        { label: "VS Code extension", href: "#", external: false }, // TODO: link when page exists
-        { label: "GitHub App", href: "#", external: false }, // TODO: link when page exists
-        { label: "Sample report", href: "#", external: false }, // TODO: link when page exists
-      ] as const satisfies readonly NavLink[],
+        { label: "VS Code extension", href: "", external: false, planned: true },
+        { label: "GitHub App", href: "", external: false, planned: true },
+      ] as const,
     },
     resources: {
       heading: "Resources",
@@ -192,8 +191,8 @@ export const LANDING_CONTENT = {
       links: [
         { label: "GitHub repository", href: "https://github.com/shivayogihugar47-spec/Agniparikshe", external: true },
         { label: "Report an issue", href: "https://github.com/shivayogihugar47-spec/Agniparikshe/issues", external: true },
-        { label: "Contribute", href: "#", external: false }, // TODO: link when page exists
-        { label: "Roadmap", href: "#", external: false }, // TODO: link when page exists
+        { label: "Contribute", href: "https://github.com/shivayogihugar47-spec/Agniparikshe#contributing", external: true },
+        { label: "Roadmap", href: "/roadmap", external: false },
       ] as const satisfies readonly NavLink[],
     },
     legal: {

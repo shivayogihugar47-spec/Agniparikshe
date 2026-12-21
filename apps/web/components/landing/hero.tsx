@@ -151,6 +151,9 @@ export function Hero() {
                   </div>
                 </div>
               </Card>
+              <p className="mt-2.5 text-center text-xs text-text-muted">
+                Illustration of a finding with attack proof. Attack proof is being built.
+              </p>
             </div>
           </div>
         </div>
