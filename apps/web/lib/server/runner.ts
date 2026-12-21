@@ -3,8 +3,10 @@ import { promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { scanProject } from '@agniparikshe/core';
+import type { ScanStatus } from '@agniparikshe/ui';
 import { cloneRepo, readCommitSha } from './clone';
 import { parseRepoUrl } from './repo-url';
+import { runAttackPhase } from './attack-phase';
 import { saveScan, type ScanRecord, type StoredScan } from './store';
 
 const MAX_RUNNING_TOTAL = 2;
@@ -12,6 +14,8 @@ const MAX_RUNNING_PER_OWNER = 1;
 
 let runningTotal = 0;
 const runningByOwner = new Map<string, number>();
+// At most one attack phase runs at a time on this server.
+let attackRunning = false;
 
 /** Whether a new scan may start under the current concurrency limits. */
 export function canStartScan(owner: string): boolean {
@@ -66,6 +70,39 @@ function scrubScan(scan: StoredScan, dest: string): StoredScan {
   return JSON.parse(out) as StoredScan;
 }
 
+/**
+ * Run the attack phase for one scan. It never throws: any failure only adds a
+ * plain warning and keeps the static findings. Only one phase runs at a time.
+ */
+async function runAttackStage(
+  record: ScanRecord,
+  finished: StoredScan,
+  dest: string,
+): Promise<StoredScan> {
+  const warnings = [...(finished.warnings ?? [])];
+
+  if (attackRunning) {
+    warnings.push(
+      'Another scan is already attacking an app on this server, so this scan skipped attacks. Findings stay candidates.',
+    );
+    return { ...finished, warnings };
+  }
+
+  attackRunning = true;
+  try {
+    const setStatus = async (status: ScanStatus): Promise<void> => {
+      await saveScan({ ...record, scan: { ...finished, status } });
+    };
+    return await runAttackPhase(dest, finished, setStatus);
+  } catch (err) {
+    console.error('[scan] attack phase failed:', err instanceof Error ? err.message : err);
+    warnings.push('The attack phase could not finish, so findings stay candidates.');
+    return { ...finished, status: 'completed', warnings };
+  } finally {
+    attackRunning = false;
+  }
+}
+
 async function runScan(record: ScanRecord): Promise<void> {
   const { scan } = record;
   const scanId = scan.id;
@@ -87,7 +124,7 @@ async function runScan(record: ScanRecord): Promise<void> {
       checkRegistry: false,
     });
 
-    const finished: StoredScan = {
+    let finished: StoredScan = {
       ...result,
       commitSha: commitSha !== 'unknown' ? commitSha : result.commitSha,
       status: 'completed',
@@ -97,8 +134,11 @@ async function runScan(record: ScanRecord): Promise<void> {
         ...finding,
         filePath: toRelative(finding.filePath, dest as string),
       })),
-      warnings: result.warnings,
+      warnings: result.warnings ?? [],
     };
+
+    // Attack the app while the clone still exists, then delete it in finally.
+    finished = await runAttackStage(record, finished, dest);
 
     await saveScan({ ...record, scan: scrubScan(finished, dest) });
   } catch (err) {

@@ -1,0 +1,20 @@
+{
+  "version": 1,
+  "name": "orders-api-vulnerable",
+  "port": 3000,
+  "healthPath": "/health",
+  "users": [
+    { "name": "alice", "username": "alice", "password": "FAKE-alice-pass-0000" },
+    { "name": "bob", "username": "bob", "password": "FAKE-bob-pass-0000" }
+  ],
+  "login": { "path": "/login" },
+  "auth": { "header": "Authorization", "scheme": "Bearer" },
+  "resources": [
+    {
+      "name": "order",
+      "path": "/orders/{id}",
+      "ownedIds": { "alice": ["101"], "bob": ["102"] },
+      "sensitiveFields": ["item", "address"]
+    }
+  ]
+}

@@ -31,6 +31,11 @@ const USE_MOCK: boolean = process.env.NEXT_PUBLIC_USE_MOCK === 'true';
 const NOT_AVAILABLE =
   'This step is not available yet. It needs the attack sandbox, which is still being built.';
 
+// Attacks now run automatically during a scan, so this step only tells the
+// user how to run them again.
+const ATTACK_RUNS_AUTOMATICALLY =
+  'Attacks run automatically during a scan for apps that include an agniparikshe.attack.json file. Start a new scan to run them again.';
+
 /**
  * Simulates network latency between 400ms and 800ms.
  */
@@ -163,7 +168,7 @@ export async function attackFinding(id: string): Promise<AttackTrace> {
     };
   }
 
-  throw new Error(NOT_AVAILABLE);
+  throw new Error(ATTACK_RUNS_AUTOMATICALLY);
 }
 
 /**
