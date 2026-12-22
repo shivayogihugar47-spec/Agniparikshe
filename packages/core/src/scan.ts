@@ -1,8 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import type { Finding, Scan } from './types';
+import type { Finding, Patch, Scan } from './types';
 import type { RawFinding, Rule, ScanContext } from './rule';
 import { loadProject } from './files';
 import { rules as defaultRules } from './rules/index';
+import { buildRemediation } from './remediation';
 import { calculateScore, countBySeverity, lowerOneLevel, severityFromScore } from './severity';
 
 /** A completed scan plus any rule failures recorded along the way. */
@@ -40,29 +41,61 @@ function buildExplanation(rule: Rule, detail: string | undefined, relPath: strin
   return `${rule.explanation}${suffix}`;
 }
 
+/**
+ * Attach a deterministic fix kit to a finding. The kit is built from the rule
+ * that fired and the offending line, so it does not depend on an attack or a
+ * language model being available.
+ */
+function buildPatch(finding: Finding, fileText: Map<string, string>): Patch {
+  const remediation = buildRemediation({
+    ruleId: finding.ruleId,
+    title: finding.title,
+    filePath: finding.filePath,
+    startLine: finding.startLine,
+    endLine: finding.endLine,
+    evidenceSnippet: finding.evidenceSnippet,
+    fileText: fileText.get(finding.filePath) ?? '',
+  });
+  return {
+    id: `patch-${finding.id}`,
+    findingId: finding.id,
+    diff: remediation.diff,
+    filesChanged: remediation.filesChanged,
+    verification: 'pending',
+    userActions: remediation.userActions,
+    saferPrompt: remediation.saferPrompt,
+    rulesFile: remediation.rulesFile,
+    regressionTest: remediation.regressionTest,
+  };
+}
+
 function buildFindings(
   rule: Rule,
   scanId: string,
   severity: Finding['severity'],
   raw: RawFinding[],
+  fileText: Map<string, string>,
 ): Finding[] {
-  return raw.map((hit, index) => ({
-    id: `${scanId}-${rule.id}-${index + 1}`,
-    scanId,
-    ruleId: rule.id,
-    title: hit.title ?? rule.title,
-    severity: hit.severity ?? severity,
-    status: 'candidate',
-    cwe: rule.cwe,
-    owasp: rule.owasp,
-    filePath: hit.relPath,
-    startLine: hit.startLine,
-    endLine: hit.endLine,
-    explanation: buildExplanation(rule, hit.detail, hit.relPath),
-    whyDangerous: rule.whyDangerous,
-    whyAiMakesThis: rule.whyAiMakesThis,
-    evidenceSnippet: hit.evidence,
-  }));
+  return raw.map((hit, index) => {
+    const finding: Finding = {
+      id: `${scanId}-${rule.id}-${index + 1}`,
+      scanId,
+      ruleId: rule.id,
+      title: hit.title ?? rule.title,
+      severity: hit.severity ?? severity,
+      status: 'candidate',
+      cwe: rule.cwe,
+      owasp: rule.owasp,
+      filePath: hit.relPath,
+      startLine: hit.startLine,
+      endLine: hit.endLine,
+      explanation: buildExplanation(rule, hit.detail, hit.relPath),
+      whyDangerous: rule.whyDangerous,
+      whyAiMakesThis: rule.whyAiMakesThis,
+      evidenceSnippet: hit.evidence,
+    };
+    return { ...finding, patch: buildPatch(finding, fileText) };
+  });
 }
 
 function sortFindings(findings: Finding[]): Finding[] {
@@ -84,6 +117,7 @@ export async function scanWithRules(
   const startedAt = new Date().toISOString();
   const scanId = options.scanId ?? `scan-${Date.now()}`;
   const files = loadProject(rootDir);
+  const fileText = new Map(files.map((file) => [file.relPath, file.text]));
   const warnings: string[] = [];
   const ctx: ScanContext = {
     rootDir,
@@ -96,7 +130,7 @@ export async function scanWithRules(
   for (const rule of ruleList) {
     const severity = lowerOneLevel(severityFromScore(rule.impact + rule.exploitability));
     try {
-      findings.push(...buildFindings(rule, scanId, severity, await rule.run(ctx)));
+      findings.push(...buildFindings(rule, scanId, severity, await rule.run(ctx), fileText));
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       warnings.push(`Rule ${rule.id} failed: ${message}`);

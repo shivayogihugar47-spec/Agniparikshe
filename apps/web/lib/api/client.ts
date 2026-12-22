@@ -172,7 +172,7 @@ export async function attackFinding(id: string): Promise<AttackTrace> {
 }
 
 /**
- * Generate a security patch for a verified finding.
+ * Build the fix kit (patch plus guardrails) for a finding.
  */
 export async function fixFinding(id: string): Promise<Patch> {
   if (USE_MOCK) {
@@ -191,7 +191,7 @@ export async function fixFinding(id: string): Promise<Patch> {
     };
   }
 
-  throw new Error(NOT_AVAILABLE);
+  return fetchJson<Patch>(`/api/findings/${id}/fix`, { method: 'POST' });
 }
 
 /**

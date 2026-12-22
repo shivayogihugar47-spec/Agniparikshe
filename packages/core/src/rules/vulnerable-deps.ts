@@ -42,6 +42,12 @@ function isBelow(version: [number, number, number], ceiling: [number, number, nu
   return false;
 }
 
+/** The first release that is no longer affected by a known advisory, if we track one. */
+export function fixedVersionFor(name: string): string | undefined {
+  const entry = VULNERABLE[name];
+  return entry ? entry.below.join('.') : undefined;
+}
+
 function lineOfDependency(text: string, name: string): number {
   const lines = text.split(/\r?\n/);
   const re = new RegExp(`"${name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}"\\s*:`);
