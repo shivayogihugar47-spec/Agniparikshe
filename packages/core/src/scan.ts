@@ -40,13 +40,30 @@ function buildExplanation(rule: Rule, detail: string | undefined, relPath: strin
   return `${rule.explanation}${suffix}`;
 }
 
+/**
+ * Keep one finding per file and line. A rule that walks the AST can match the
+ * same line more than once (for example two comparisons written on one line),
+ * which would otherwise show the same issue two or three times in the UI.
+ */
+function dedupeHits(raw: RawFinding[]): RawFinding[] {
+  const seen = new Set<string>();
+  const out: RawFinding[] = [];
+  for (const hit of raw) {
+    const key = `${hit.relPath}:${hit.startLine}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(hit);
+  }
+  return out;
+}
+
 function buildFindings(
   rule: Rule,
   scanId: string,
   severity: Finding['severity'],
   raw: RawFinding[],
 ): Finding[] {
-  return raw.map((hit, index) => ({
+  return dedupeHits(raw).map((hit, index) => ({
     id: `${scanId}-${rule.id}-${index + 1}`,
     scanId,
     ruleId: rule.id,
