@@ -239,3 +239,13 @@ export function topLevelFunctions(sf: ts.SourceFile): ts.Node[] {
 export function sqlFiles(files: SourceFile[]): SourceFile[] {
   return files.filter((f) => f.relPath.toLowerCase().endsWith('.sql'));
 }
+
+// Test and spec files, where fixture data and demo credentials are expected.
+// A credential here is still shown, but it is much less likely to be a real leak.
+const TEST_PATH_RE =
+  /(^|\/)(__tests__|__mocks__|test|tests|spec|specs)(\/|$)|\.(test|spec)\.[cm]?[jt]sx?$/i;
+
+/** True when the file lives in a test or spec folder (or is a *.test / *.spec file). */
+export function isTestPath(relPath: string): boolean {
+  return TEST_PATH_RE.test(relPath);
+}

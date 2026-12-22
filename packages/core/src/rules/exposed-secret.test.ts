@@ -61,4 +61,30 @@ describe('exposed-secret rule', () => {
       project.cleanup();
     }
   });
+
+  it('shows a hardcoded credential in a test file at low severity', async () => {
+    const project = makeTempProject({
+      'tests/server.test.js': "const password = 'admin123';\n",
+    });
+    try {
+      const result = await scanProject(project.dir);
+      const finding = result.findings.find((f) => f.ruleId === RULE);
+      expect(finding?.severity).toBe('low');
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  it('keeps the full severity for the same credential in application code', async () => {
+    const project = makeTempProject({
+      'src/server.js': "const password = 'admin123';\n",
+    });
+    try {
+      const result = await scanProject(project.dir);
+      const finding = result.findings.find((f) => f.ruleId === RULE);
+      expect(finding?.severity).toBe('high');
+    } finally {
+      project.cleanup();
+    }
+  });
 });

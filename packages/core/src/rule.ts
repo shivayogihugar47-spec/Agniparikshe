@@ -1,4 +1,5 @@
 import type ts from 'typescript';
+import type { Severity } from './types';
 
 /** A source file loaded from disk. `ast` exists only for js/jsx/ts/tsx/mjs/cjs. */
 export interface SourceFile {
@@ -26,6 +27,11 @@ export interface RawFinding {
   detail?: string;
   /** Optional per-finding title (for example the Next.js "Server Action" case). */
   title?: string;
+  /**
+   * Optional severity override. Used to lower a hit that is expected in its
+   * context, for example a demo credential sitting in a test file.
+   */
+  severity?: Severity;
 }
 
 /** The shape every scanner rule must implement. */
