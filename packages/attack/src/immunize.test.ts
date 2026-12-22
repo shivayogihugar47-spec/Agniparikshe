@@ -59,4 +59,13 @@ describe('buildImmunizeBundle', () => {
     expect(bundle.regressionTest.content).toContain('[401, 403]');
     await nodeCheck(bundle.regressionTest.fileName, bundle.regressionTest.content);
   });
+
+  it('builds the CORS bundle for AGNI-CONF-001', async () => {
+    const bundle = buildImmunizeBundle('AGNI-CONF-001', config, resource);
+    expect(bundle.userActions.length).toBeGreaterThanOrEqual(3);
+    expect(bundle.saferPrompt).toContain('trusted origins');
+    expect(bundle.regressionTest.fileName).toBe('cors-origin.test.mjs');
+    expect(bundle.regressionTest.content).toContain('access-control-allow-origin');
+    await nodeCheck(bundle.regressionTest.fileName, bundle.regressionTest.content);
+  });
 });

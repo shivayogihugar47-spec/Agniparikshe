@@ -76,6 +76,7 @@ export type RecipeId =
   | 'cross-user-update'
   | 'mass-assignment-probe'
   | 'sql-injection-probe'
+  | 'cors-probe'
   | 'default-credentials-login';
 
 /** Result of running one recipe against one resource. */

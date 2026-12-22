@@ -46,12 +46,8 @@ export function useFindingActions(setScan: Dispatch<SetStateAction<Scan | null>>
       id,
       'attack',
       async () => {
-        const trace = await attackFinding(id);
-        updateFinding(id, (f) => ({
-          ...f,
-          trace,
-          status: trace.exploitSucceeded ? 'confirmed' : f.status,
-        }));
+        const updated = await attackFinding(id);
+        updateFinding(id, () => updated);
       },
       () => void handleAttack(id)
     );

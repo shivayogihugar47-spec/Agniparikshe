@@ -1,5 +1,6 @@
 import { crossUserListRead, crossUserRead } from './recipes-cross-user';
 import { invalidTokenRead, noLoginRead } from './recipes-auth';
+import { corsProbe } from './recipes-cors';
 import { crossUserUpdate, defaultCredentialsLogin, massAssignmentProbe, sqlInjectionProbe } from './recipes-write';
 import { login, loginSteps } from './session';
 import type { AttackConfig, RecipeResult, RecipeRun, RequestFn } from './types';
@@ -29,6 +30,7 @@ export async function runRecipes(config: AttackConfig, client: RequestFn): Promi
     results.push(await massAssignmentProbe(config, client, resource, sessionResult.sessions, secrets, nextId(), loginParts));
     results.push(await sqlInjectionProbe(config, client, resource, sessionResult.sessions, secrets, nextId(), loginParts));
   }
+  results.push(await corsProbe(config, client, sessionResult.sessions, secrets, nextId(), loginParts));
   results.push(await defaultCredentialsLogin(config, client, secrets, nextId(), loginParts));
   return { results };
 }

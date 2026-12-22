@@ -278,3 +278,66 @@ describe('runRecipes write and injection recipes', () => {
     expect(creds?.trace.checkerMessage).toBe('Attack blocked: the app rejected every well-known default login.');
   });
 });
+
+interface CorsOptions {
+  reflect?: boolean;
+  wildcardWithCreds?: boolean;
+}
+
+/** A fake app that answers with configurable CORS headers. */
+function corsClient(options: CorsOptions = {}): RequestFn {
+  const byToken = new Map(USERS.map((user) => [user.token, user]));
+  return {
+    async request(req: SandboxRequest): Promise<SandboxResponse> {
+      if (req.path === '/login') {
+        const body = JSON.parse(req.body ?? '{}') as { username?: string; password?: string };
+        const user = USERS.find((candidate) => candidate.username === body.username && candidate.password === body.password);
+        if (!user) return json(401, { error: 'Unauthorized' });
+        return json(200, { token: user.token });
+      }
+      const incoming = req.headers ?? {};
+      const originKey = Object.keys(incoming).find((key) => key.toLowerCase() === 'origin');
+      const origin = originKey ? incoming[originKey] : '';
+      const headers: Record<string, string> = { 'content-type': 'application/json' };
+      if (options.reflect && origin) {
+        headers['access-control-allow-origin'] = origin;
+        headers['access-control-allow-credentials'] = 'true';
+      } else if (options.wildcardWithCreds) {
+        headers['access-control-allow-origin'] = '*';
+        headers['access-control-allow-credentials'] = 'true';
+      }
+      const authKey = Object.keys(incoming).find((key) => key.toLowerCase() === 'authorization');
+      const token = authKey ? incoming[authKey].replace(/^Bearer /, '') : '';
+      if (!byToken.get(token)) return { status: 401, headers, body: JSON.stringify({ error: 'Unauthorized' }) };
+      const order = ORDERS[req.path.split('/').pop() ?? ''];
+      if (!order) return { status: 404, headers, body: JSON.stringify({ error: 'Not found' }) };
+      return { status: 200, headers, body: JSON.stringify(order) };
+    },
+  };
+}
+
+describe('runRecipes CORS recipe', () => {
+  it('confirms a reflected-origin CORS flaw', async () => {
+    const run = await runRecipes(config, corsClient({ reflect: true }));
+    const cors = run.results.find((result) => result.recipe === 'cors-probe');
+    expect(cors).toBeDefined();
+    expect(cors?.exploitSucceeded).toBe(true);
+    expect(cors?.trace.checkerMessage).toContain('evil.agniparikshe.example');
+  });
+
+  it('confirms a wildcard-origin-with-credentials flaw', async () => {
+    const run = await runRecipes(config, corsClient({ wildcardWithCreds: true }));
+    const cors = run.results.find((result) => result.recipe === 'cors-probe');
+    expect(cors).toBeDefined();
+    expect(cors?.exploitSucceeded).toBe(true);
+  });
+
+  it('reports the CORS probe as blocked when the origin is not trusted', async () => {
+    const run = await runRecipes(config, corsClient());
+    const cors = run.results.find((result) => result.recipe === 'cors-probe');
+    expect(cors?.exploitSucceeded).toBe(false);
+    expect(cors?.trace.checkerMessage).toBe(
+      'Attack blocked: the app did not trust the hostile origin in the CORS headers.',
+    );
+  });
+});
