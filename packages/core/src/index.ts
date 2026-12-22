@@ -30,5 +30,7 @@ export type {
   ReportSummary,
 } from './report';
 export { rules } from './rules/index';
+export { buildRemediation } from './remediation';
+export type { Remediation, RemediationInput } from './remediation';
 export * from './types';
 export type { RawFinding, Rule, ScanContext, SourceFile } from './rule';

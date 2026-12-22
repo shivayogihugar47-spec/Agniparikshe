@@ -36,28 +36,21 @@ export const FindingFixTab: React.FC<FindingFixTabProps> = ({
 
   const patch = finding.patch;
   if (!patch) {
-    const isConfirmed = finding.status === 'confirmed';
     return (
       <EmptyState
         title="No fix yet"
-        description="We can prepare a fix for confirmed problems"
+        description="A fix kit is prepared for every finding when a scan runs, with or without an attack."
         action={
-          <div className="flex flex-col items-center gap-2">
+          onGenerateFix ? (
             <button
               type="button"
-              onClick={() => void onGenerateFix?.()}
-              disabled={!isConfirmed || !onGenerateFix}
-              className="inline-flex items-center gap-1.5 rounded-[8px] bg-brand px-4 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-brand-hover disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
+              onClick={() => void onGenerateFix()}
+              className="inline-flex items-center gap-1.5 rounded-[8px] bg-brand px-4 py-2 text-xs font-medium text-white shadow-xs transition-colors hover:bg-brand-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2"
             >
               <Wrench className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Generate fix</span>
             </button>
-            {!isConfirmed && (
-              <p className="text-xs text-text-muted">
-                Confirm this finding with an attack before generating a fix.
-              </p>
-            )}
-          </div>
+          ) : undefined
         }
       />
     );

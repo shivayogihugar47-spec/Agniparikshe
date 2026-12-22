@@ -174,8 +174,10 @@ function applyToFinding(
   const patch: Patch = {
     id: `patch-${finding.id}`,
     findingId: finding.id,
-    diff: '',
-    filesChanged: [],
+    // Keep the diff the scan already produced; the attack only adds its proof
+    // and a matching guardrail bundle.
+    diff: finding.patch?.diff ?? '',
+    filesChanged: finding.patch?.filesChanged ?? [],
     verification: 'pending',
     userActions: bundle.userActions,
     saferPrompt: bundle.saferPrompt,
