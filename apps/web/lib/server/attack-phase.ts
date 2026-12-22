@@ -1,12 +1,15 @@
 // server-only code
-// Runs the attack engine during a scan for apps that ship an attack config.
-import { promises as fs } from 'node:fs';
+// Runs the attack engine during a scan. Apps that ship an attack config are
+// attacked with it; apps without one are attacked by auto-discovery instead.
+import { existsSync, promises as fs } from 'node:fs';
 import path from 'node:path';
 import { calculateScore, countBySeverity, rules, severityForStatus } from '@agniparikshe/core';
 import type { Rule } from '@agniparikshe/core';
 import {
   buildImmunizeBundle,
+  inferResourceFromFinding,
   runAttack,
+  runDiscovery,
   validateConfig,
   type AttackConfig,
   type AttackResource,
@@ -20,6 +23,11 @@ const CONFIG_FILE_NAME = 'agniparikshe.attack.json';
 const MAX_CONFIGS = 3;
 const MAX_CONFIG_BYTES = 100 * 1024;
 const SKIP_DIRS = new Set(['node_modules', '.git', '.next', 'dist', 'build', 'out']);
+/** Findings the attack engine can try to prove, with or without a config. */
+const ATTACK_RULES = new Set(['AGNI-AUTHZ-001', 'AGNI-AUTH-001', 'AGNI-AUTH-002']);
+const MAX_DISCOVERY_APPS = 3;
+/** Discovery plus its attacks must fit in this window, per app. */
+const DISCOVERY_TIMEOUT_MS = 90_000;
 
 /** Saves the running scan's status through the store. */
 export type SetScanStatus = (status: ScanStatus) => Promise<void>;
@@ -196,10 +204,98 @@ async function applyResult(
   }
 }
 
+/** The nearest folder above a finding's file that looks like an app. */
+function appDirFor(cloneDir: string, filePath: string): string {
+  const parts = filePath.split('/');
+  parts.pop();
+  for (let i = parts.length; i >= 0; i -= 1) {
+    const rel = parts.slice(0, i).join('/');
+    const dir = rel ? path.join(cloneDir, rel) : cloneDir;
+    if (existsSync(path.join(dir, 'package.json'))) return dir;
+  }
+  return cloneDir;
+}
+
+/** Keep a finding a candidate and add one short, honest line about the check. */
+function withNote(finding: Finding, reason: string): Finding {
+  const note = `We could not confirm this automatically: ${reason}`;
+  return { ...finding, whyDangerous: `${finding.whyDangerous.trimEnd()} ${note}` };
+}
+
+/** Auto-discover test accounts for one app and apply the proofs to its findings. */
+async function discoverApp(
+  cloneDir: string,
+  appDir: string,
+  findings: Finding[],
+  ctx: PhaseContext,
+): Promise<void> {
+  // Prefer a finding the route can be recovered from; the others cannot guide us.
+  const representative = findings.find((finding) => inferResourceFromFinding(finding) !== null);
+  if (!representative) {
+    for (const finding of findings) {
+      if (!ctx.updated.has(finding.id)) {
+        ctx.updated.set(finding.id, withNote(finding, 'Could not determine the exact route to attack.'));
+      }
+    }
+    return;
+  }
+
+  const run = await runDiscovery(appDir, representative, { totalTimeoutMs: DISCOVERY_TIMEOUT_MS });
+  const outcome = run.outcome;
+  if (outcome.outcome === 'could_not_verify') {
+    for (const finding of findings) {
+      if (!ctx.updated.has(finding.id)) {
+        ctx.updated.set(finding.id, withNote(finding, outcome.reason));
+      }
+    }
+    return;
+  }
+
+  const entry: ConfigEntry = {
+    dir: appDir,
+    folderRel: toPosix(path.relative(cloneDir, appDir)),
+    config: outcome.config,
+  };
+  for (const result of outcome.results) {
+    await applyResult(result, entry, ctx);
+  }
+}
+
+/** Group findings by app and run auto-discovery at most once per app. */
+async function runDiscoveryForApps(
+  cloneDir: string,
+  eligible: Finding[],
+  ctx: PhaseContext,
+  warnings: string[],
+): Promise<void> {
+  const groups = new Map<string, Finding[]>();
+  for (const finding of eligible) {
+    const dir = appDirFor(cloneDir, finding.filePath);
+    const list = groups.get(dir);
+    if (list) list.push(finding);
+    else groups.set(dir, [finding]);
+  }
+
+  let apps = 0;
+  for (const [appDir, findings] of groups) {
+    if (apps >= MAX_DISCOVERY_APPS) {
+      warnings.push(
+        'Some findings were not checked automatically because the repository has many apps.',
+      );
+      break;
+    }
+    apps += 1;
+    await discoverApp(cloneDir, appDir, findings, ctx);
+  }
+}
+
 /**
- * Attack every app in the clone that ships an attack config. Confirmed findings
- * get a proof trace and an immunize patch; blocked ones become unconfirmed.
- * Never throws: failures only add plain warnings and keep the static results.
+ * Attack every app in the clone: apps that ship an attack config are attacked
+ * with it; apps without one are attacked by auto-discovery instead. Confirmed
+ * findings get a proof trace and an immunize patch; blocked ones become
+ * unconfirmed; findings that could not be checked automatically stay candidates
+ * with an honest note. Never throws: failures only add plain warnings and keep
+ * the static results.
  */
 export async function runAttackPhase(
   cloneDir: string,
@@ -208,7 +304,10 @@ export async function runAttackPhase(
 ): Promise<StoredScan> {
   const warnings = [...(scan.warnings ?? [])];
   const configs = await loadConfigs(cloneDir, warnings);
-  if (configs.length === 0) return { ...scan, status: 'completed', warnings };
+  const eligible = scan.findings.filter((finding) => ATTACK_RULES.has(finding.ruleId));
+  if (configs.length === 0 && eligible.length === 0) {
+    return { ...scan, status: 'completed', warnings };
+  }
 
   if (!(await isDockerAvailable())) {
     warnings.push(
@@ -237,6 +336,12 @@ export async function runAttackPhase(
     for (const result of outcome.results) {
       await applyResult(result, entry, ctx);
     }
+  }
+
+  // No config in this repo: try to prove the findings by discovering test
+  // accounts and routes automatically, once per app.
+  if (configs.length === 0) {
+    await runDiscoveryForApps(cloneDir, eligible, ctx, warnings);
   }
 
   const findings = scan.findings.map((finding) => ctx.updated.get(finding.id) ?? finding);
