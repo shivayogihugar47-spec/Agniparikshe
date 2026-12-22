@@ -75,4 +75,23 @@ describe('exposed-credentials rule', () => {
       project.cleanup();
     }
   });
+
+  it('does not flag a placeholder env assignment in the docs', async () => {
+    const project = makeTempProject({
+      'MATCHING_SETUP.md': [
+        'Apply the migration using a PostgreSQL account:',
+        '',
+        '```powershell',
+        '$env:PGPASSWORD = "your-database-password"',
+        'psql "$env:MATCHING_DATABASE_URL" -f migration.sql',
+        '```',
+      ].join('\n'),
+    });
+    try {
+      const result = await scanProject(project.dir);
+      expect(findingsFor(result).length).toBe(0);
+    } finally {
+      project.cleanup();
+    }
+  });
 });

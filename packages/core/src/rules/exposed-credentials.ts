@@ -36,13 +36,23 @@ const SAFE_LINE_RE =
   /(type\s*=\s*["']password["']|placeholder|htmlFor|<input|<label|name\s*=\s*["']password["']|autoComplete|process\.env|import\.meta\.env|\$\{|<password>|\{\{|z\.string|yup\.|joi\.)/i;
 const PLACEHOLDER_VALUE_RE =
   /^(your|xxx+|change|changeme|change_me|change-me|example|sample|todo|placeholder|redacted|masked|none|null|undefined|here|enter|secret|string|number|boolean|text|true|false|foo|bar|field|value)$/i;
+// A placeholder or label hidden inside a longer value, e.g. "your-database-password",
+// "my_api_key", "example-token". A real secret almost never contains a standalone
+// "password"/"your" token like this.
+const PLACEHOLDER_TOKEN_RE =
+  /(?:^|[-_.])(your|my|our|their|example|sample|placeholder|changeme|change_me|change-me|redacted|masked|dummy|todo)(?:$|[-_.])|(?:^|[-_.])(password|passwd|pwd)(?:$|[-_.])/i;
 // Common weak passwords that are fine to accept as the second half of a pair.
 const WEAK_PW_WORD_RE =
   /^(password|passwd|pass|secret|admin|root|toor|superuser|test|demo|guest|user|login|qwerty|letmein|welcome|changeme|master|abc123|123456|12345678|111111|000000|iloveyou|monkey|dragon|football|baseball|sunshine|princess|superman|trustno1)$/i;
 const TRAILING_RE = /^\s*["'`]?\s*[)\]}.,;:!*\-–—]*\s*$/;
 
 function valueOk(value: string): boolean {
-  return value.length >= 3 && !PLACEHOLDER_VALUE_RE.test(value) && !/^[*.\s]+$/.test(value);
+  return (
+    value.length >= 3 &&
+    !PLACEHOLDER_VALUE_RE.test(value) &&
+    !PLACEHOLDER_TOKEN_RE.test(value) &&
+    !/^[*.\s]+$/.test(value)
+  );
 }
 
 /** A value that reads like a password: it has a digit or is a known weak password. */

@@ -80,4 +80,22 @@ describe('supabase-rls rule', () => {
     });
     expect(result.findings).toEqual([]);
   });
+
+  it('does not flag plain PostgreSQL SQL when the project does not use Supabase', async () => {
+    const result = await scan({
+      'postgres/schema.sql': [
+        'create table public.users (id uuid primary key, email text not null);',
+        'create table public.cases (id uuid primary key, case_no text not null);',
+      ].join('\n'),
+    });
+    expect(hasRule(result.findings)).toBe(false);
+  });
+
+  it('still flags a table when the project depends on Supabase outside a supabase/ folder', async () => {
+    const result = await scan({
+      'package.json': '{\n  "dependencies": { "@supabase/supabase-js": "^2" }\n}\n',
+      'db/schema.sql': 'create table public.orders (id uuid primary key);\n',
+    });
+    expect(hasRule(result.findings)).toBe(true);
+  });
 });

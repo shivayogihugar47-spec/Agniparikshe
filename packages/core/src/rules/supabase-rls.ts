@@ -47,6 +47,20 @@ const ENABLE_RLS_RE =
   /alter\s+table\s+(?:if\s+exists\s+)?([a-z0-9_"`[\].]+)\s+enable\s+row\s+level\s+security/gi;
 const CREATE_POLICY_RE = /create\s+policy[\s\S]*?;/gi;
 
+// Row Level Security only matters when the tables are exposed through Supabase's
+// public REST API (reached with the anon key). A plain PostgreSQL project, where
+// only the backend connects, does not need it — so only run this rule when the
+// project actually uses Supabase.
+const SUPABASE_PATH_RE = /(^|\/)supabase\//i;
+const SUPABASE_TEXT_RE =
+  /@supabase\/|\bNEXT_PUBLIC_SUPABASE\w*\b|\bSUPABASE_(URL|ANON_KEY|SERVICE_ROLE_KEY)\b|\bauth\.(uid|users|role)\b/i;
+
+function usesSupabase(files: SourceFile[]): boolean {
+  return files.some(
+    (file) => SUPABASE_PATH_RE.test(file.relPath) || SUPABASE_TEXT_RE.test(file.text),
+  );
+}
+
 function collectCreateTables(files: SourceFile[]): TableHit[] {
   const hits: TableHit[] = [];
   for (const file of files) {
@@ -117,6 +131,7 @@ export const supabaseRlsRule: Rule = {
   whyAiMakesThis:
     'AI tools create tables so the app works and forget to turn on Row Level Security, which leaves the table open to anyone who has the public Supabase key.',
   run(ctx: ScanContext): RawFinding[] {
+    if (!usesSupabase(ctx.files)) return [];
     const sqls = sqlFiles(ctx.files);
     if (sqls.length === 0) return [];
 
