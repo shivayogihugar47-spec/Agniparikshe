@@ -1,0 +1,13 @@
+{
+  "name": "shipment-tracker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Deliberately vulnerable shipment API used to test Agniparikshe auto-discovery (no config file).",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2"
+  }
+}

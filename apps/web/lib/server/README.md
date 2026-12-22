@@ -31,11 +31,17 @@ results are mapped back to the static findings:
 - An exploit that was blocked turns it into `unconfirmed`, with the trace.
 - A finding with no attack stays a `candidate`.
 
-Attack configuration is required: an app with no valid `agniparikshe.attack.json`
-is scanned statically and no attacks run. Invalid configs are only reported as a
-plain warning (never with a path). After the phase the counts and the score are
-recomputed, and the scan status returns to `completed`. No server path, container
-log or raw Docker output is ever stored.
+When a repo has **no** valid config, the phase tries auto-discovery instead: for
+each auth-related finding (`AGNI-AUTHZ-001`, `AGNI-AUTH-001`, `AGNI-AUTH-002`) it
+starts one sandbox for that finding's app, finds the signup/login/create routes in
+the source, creates two fake accounts with random usernames and passwords, and
+runs the same recipes. Findings are grouped by app (monorepo aware) and discovery
+runs at most once per app, with a 90 second cap per app. A finding that could not
+be checked automatically stays a `candidate` and gets one short, honest line added
+to its `whyDangerous` field. Invalid configs are only reported as a plain warning
+(never with a path). After the phase the counts and the score are recomputed, and
+the scan status returns to `completed`. No server path, container log or raw
+Docker output is ever stored.
 
 ## The temporary file store
 
@@ -61,9 +67,9 @@ running work.
 
 - Background work is lost when the server restarts.
 - Public repositories only (no credentials are used).
-- Attacks run only for apps that ship an `agniparikshe.attack.json`, and only
-  the deterministic recipes are run. AI planning, fix generation and re-attack
-  verification of a fix are not built yet.
+- Attacks run with an app's `agniparikshe.attack.json` when present, or by
+  auto-discovery when it is not, and only the deterministic recipes are run. AI
+  planning, fix generation and re-attack verification of a fix are not built yet.
 - Docker must be running on the server; without it the attack phase is skipped.
 - This design needs git, Docker and a writable disk, so it cannot run on a
   serverless host.
