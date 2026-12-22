@@ -4,7 +4,7 @@ import { loadGitignore } from '../files';
 import { contextLines, lineOf, maskSecret, propOrIdentName } from './support';
 
 const SECRET_NAME_RE =
-  /(secret|api[_-]?key|private[_-]?key|access[_-]?token|auth[_-]?token|service[_-]?role|password|passwd)/i;
+  /(secret|api[_-]?key|private[_-]?key|access[_-]?token|auth[_-]?token|service[_-]?role|password|passwd|pwd|user_?pass|admin_?pass)/i;
 const PLACEHOLDER_RE = /(example|your_|xxx|changeme|<|process\.env)/i;
 const ENV_FILES = new Set(['.env', '.env.local', '.env.production', '.env.development']);
 const NEXT_PUBLIC_BAD_RE = /NEXT_PUBLIC_[A-Z0-9_]*(SECRET|PRIVATE|SERVICE_ROLE|PASSWORD)/i;
@@ -24,12 +24,28 @@ function isPlaceholder(value: string): boolean {
   return /^(.)\1*$/.test(value);
 }
 
-function isLongLiteral(
+/** Names that are unambiguously a password, so short literals still count. */
+const STRONG_CRED_NAME_RE = /^(password|passwd|pwd|pass|user_?pass|admin_?pass)$/i;
+
+function isStringLiteral(
   node: ts.Expression | undefined,
 ): node is ts.StringLiteral | ts.NoSubstitutionTemplateLiteral {
-  if (!node) return false;
-  if (!ts.isStringLiteral(node) && !ts.isNoSubstitutionTemplateLiteral(node)) return false;
-  return node.text.length >= 16 && !isPlaceholder(node.text);
+  return Boolean(node && (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)));
+}
+
+/**
+ * A hardcoded secret is worth flagging when it is long enough to be a real
+ * key, or short but assigned to a name that is clearly a password
+ * (so `const password = "admin123"` is caught too).
+ */
+function isUsableSecretLiteral(
+  node: ts.Expression | undefined,
+  name: string,
+): node is ts.StringLiteral | ts.NoSubstitutionTemplateLiteral {
+  if (!isStringLiteral(node)) return false;
+  if (isPlaceholder(node.text)) return false;
+  if (STRONG_CRED_NAME_RE.test(name)) return node.text.length >= 4;
+  return node.text.length >= 16;
 }
 
 function maskedEvidence(file: SourceFile, startLine: number, endLine: number, secret: string): string {
@@ -44,7 +60,7 @@ function collectLiteralHits(file: SourceFile, push: (h: RawFinding) => void): vo
       ts.isVariableDeclaration(node) &&
       ts.isIdentifier(node.name) &&
       SECRET_NAME_RE.test(node.name.text) &&
-      isLongLiteral(node.initializer)
+      isUsableSecretLiteral(node.initializer, node.name.text)
     ) {
       const startLine = lineOf(sf, node.getStart(sf));
       push({
@@ -57,7 +73,7 @@ function collectLiteralHits(file: SourceFile, push: (h: RawFinding) => void): vo
     }
     if (ts.isPropertyAssignment(node)) {
       const name = propOrIdentName(node.name);
-      if (name && SECRET_NAME_RE.test(name) && isLongLiteral(node.initializer)) {
+      if (name && SECRET_NAME_RE.test(name) && isUsableSecretLiteral(node.initializer, name)) {
         const startLine = lineOf(sf, node.getStart(sf));
         push({
           relPath: file.relPath,

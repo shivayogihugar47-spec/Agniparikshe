@@ -1,5 +1,5 @@
 const express = require('express');
-const { requireAuth } = require('./middleware/auth');
+const { requireAuth, requireAdmin } = require('./middleware/auth');
 const { db } = require('./db');
 const userRoutes = require('./routes/users');
 const signupRoutes = require('./routes/signup');
@@ -13,7 +13,8 @@ app.get('/orders/:id', requireAuth, async (req, res) => {
   res.json(order);
 });
 
-app.get('/admin/users', requireAuth, async (req, res) => {
+// Admin route is protected by both authentication and a role check.
+app.get('/admin/users', requireAuth, requireAdmin, async (req, res) => {
   const users = await db.users.findMany({});
   res.json(users);
 });

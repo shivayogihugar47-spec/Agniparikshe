@@ -7,6 +7,28 @@ export {
   severityFromScore,
   severityForStatus,
 } from './severity';
+export {
+  cvssBaseScore,
+  cvssFor,
+  deriveCvssVector,
+  ratingFromScore,
+} from './cvss';
+export type { CvssRating, CvssScore } from './cvss';
+export {
+  REPORT_FORMATS,
+  buildReport,
+  renderJsonReport,
+  renderMarkdownReport,
+  renderReport,
+  renderSarifReport,
+} from './report';
+export type {
+  AuditReport,
+  ReportCvss,
+  ReportFinding,
+  ReportFormat,
+  ReportSummary,
+} from './report';
 export { rules } from './rules/index';
 export * from './types';
 export type { RawFinding, Rule, ScanContext, SourceFile } from './rule';

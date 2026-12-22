@@ -51,6 +51,8 @@ export interface AttackResource {
   path: string;
   ownedIds: Record<string, string[]>;
   sensitiveFields?: string[];
+  /** Body fields the app accepts when a record is created or changed. */
+  writeFields?: string[];
   sourceHints?: string[];
 }
 
@@ -70,7 +72,11 @@ export type RecipeId =
   | 'cross-user-read'
   | 'cross-user-list-read'
   | 'no-login-read'
-  | 'invalid-token-read';
+  | 'invalid-token-read'
+  | 'cross-user-update'
+  | 'mass-assignment-probe'
+  | 'sql-injection-probe'
+  | 'default-credentials-login';
 
 /** Result of running one recipe against one resource. */
 export interface RecipeResult {

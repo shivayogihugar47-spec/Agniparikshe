@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import { scanProject } from '../scan';
+import { makeTempProject } from '../test-utils';
+
+const RULE = 'AGNI-SEC-002';
+
+function findingsFor(result: { findings: { ruleId: string }[] }): { ruleId: string }[] {
+  return result.findings.filter((f) => f.ruleId === RULE);
+}
+
+describe('exposed-credentials rule', () => {
+  it('flags a default login pair written on a landing page', async () => {
+    const project = makeTempProject({
+      'public/index.html': '<p>Demo login: admin / admin123</p>\n',
+    });
+    try {
+      const result = await scanProject(project.dir);
+      expect(findingsFor(result).length).toBeGreaterThan(0);
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  it('flags a password written in a README', async () => {
+    const project = makeTempProject({
+      'README.md': '## Login\n\nusername: admin\npassword: admin123\n',
+    });
+    try {
+      const result = await scanProject(project.dir);
+      expect(findingsFor(result).length).toBeGreaterThan(0);
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  it('flags a password in JSX text', async () => {
+    const project = makeTempProject({
+      'src/app/page.tsx': 'export default function Page() {\n  return <p>Login: admin / admin123</p>;\n}\n',
+    });
+    try {
+      const result = await scanProject(project.dir);
+      expect(findingsFor(result).length).toBeGreaterThan(0);
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  it('does not flag a normal password input field', async () => {
+    const project = makeTempProject({
+      'src/login.tsx': [
+        '<form>',
+        '  <label htmlFor="password">Password</label>',
+        '  <input id="password" name="password" type="password" placeholder="Your password" />',
+        '</form>',
+      ].join('\n'),
+    });
+    try {
+      const result = await scanProject(project.dir);
+      expect(findingsFor(result).length).toBe(0);
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  it('does not flag placeholders or env lookups', async () => {
+    const project = makeTempProject({
+      'README.md': ['password: <your-password>', 'password: process.env.PASSWORD', 'password: ****'].join(
+        '\n',
+      ),
+    });
+    try {
+      const result = await scanProject(project.dir);
+      expect(findingsFor(result).length).toBe(0);
+    } finally {
+      project.cleanup();
+    }
+  });
+});

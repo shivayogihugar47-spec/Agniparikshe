@@ -19,6 +19,7 @@ import {
   buildContext,
   findInText,
   nextRouteFileBase,
+  normalizedBase,
   pathBase,
   pickField,
   resourceName,
@@ -82,34 +83,41 @@ function fileFor(ctx: DiscoveryContext, file: string): string {
   return ctx.files.find((item) => item.relPath === file)?.text ?? '';
 }
 
-function postRoute(ctx: DiscoveryContext, pattern: RegExp): SignupInfo | undefined {
+function postRoute(ctx: DiscoveryContext, pattern: RegExp, excludePath?: string): SignupInfo | undefined {
   for (const route of allRoutes(ctx)) {
-    if (route.method !== 'POST' || !pattern.test(route.path)) continue;
+    if (route.method !== 'POST' || route.path === excludePath || !pattern.test(route.path)) continue;
     return { path: route.path, file: route.file, fields: bodyFields(fileFor(ctx, route.file)) };
   }
   return undefined;
 }
 
 export function findSignupRoute(ctx: DiscoveryContext): SignupInfo | undefined {
-  return postRoute(ctx, /(signup|sign-?up|register|create-?account)/i);
+  return postRoute(ctx, /(signup|sign-?up|register|registration|create-?account|new-?account|enroll)/i);
 }
 
-export function findLoginRoute(ctx: DiscoveryContext): LoginInfo | undefined {
-  const route = postRoute(ctx, /(login|log-?in|signin|sign-?in|auth)/i);
+const LOGIN_PATH_RE = /(login|log-?in|signin|sign-?in|authenticate|session)/i;
+const AUTH_PATH_RE = /auth/i;
+
+/** The login route, ignoring the signup route when both share an /auth prefix. */
+export function findLoginRoute(ctx: DiscoveryContext, excludePath?: string): LoginInfo | undefined {
+  const routes = allRoutes(ctx).filter((route) => route.method === 'POST' && route.path !== excludePath);
+  const route = routes.find((item) => LOGIN_PATH_RE.test(item.path)) ?? routes.find((item) => AUTH_PATH_RE.test(item.path));
   if (!route) return undefined;
   const text = fileFor(ctx, route.file);
   return {
     path: route.path,
     file: route.file,
-    usernameField: pickField(route.fields, USER_FIELDS),
-    passwordField: pickField(route.fields, PASS_FIELDS),
+    usernameField: pickField(bodyFields(text), USER_FIELDS),
+    passwordField: pickField(bodyFields(text), PASS_FIELDS),
     tokenField: findInText(text, TOKEN_FIELDS),
   };
 }
 
 export function findCreateRouteForResource(ctx: DiscoveryContext, resourcePathBase: string): SignupInfo | undefined {
+  const target = normalizedBase(resourcePathBase);
   for (const route of allRoutes(ctx)) {
-    if (route.method !== 'POST' || route.path !== resourcePathBase) continue;
+    if (route.method !== 'POST') continue;
+    if (route.path !== resourcePathBase && normalizedBase(route.path) !== target) continue;
     return { path: route.path, file: route.file, fields: bodyFields(fileFor(ctx, route.file)) };
   }
   return undefined;
@@ -151,7 +159,7 @@ export async function discoverAndRun(sandbox: RequestFn, finding: AttackFinding,
     if (!plan) return fail(`The signup route ${signup.path} did not accept any obvious field names (tried: ${triedNames(signup)}).`);
     await signupOnce(sandbox, signup, plan, usernames[1], passwords[1]);
 
-    const login = findLoginRoute(ctx);
+    const login = findLoginRoute(ctx, signup.path);
     if (!login) return fail('No login route was found, so the test accounts could not be used.');
     const loginFields = [plan.identityField, login.usernameField].filter((field, index, list) => list.indexOf(field) === index);
     const first = await loginUser(sandbox, login, loginFields, usernames[0], passwords[0]);
@@ -166,7 +174,7 @@ export async function discoverAndRun(sandbox: RequestFn, finding: AttackFinding,
     const secondId = await createRecord(sandbox, createRoute, second.token, usernames[1]);
     if (!firstId || !secondId) return fail('A new record could not be created for one of the test accounts.');
 
-    const config = buildConfig(resource, { usernames, passwords }, first, login, firstId, secondId);
+    const config = buildConfig(resource, { usernames, passwords }, first, login, firstId, secondId, createRoute.fields);
     const run = await runRecipes(config, sandbox);
     if (run.error) return fail(run.error);
 

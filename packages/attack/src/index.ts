@@ -16,7 +16,7 @@ export type { DiscoveryRunResult, RunDiscoveryOptions } from './run-discovery';
 export type { AttackFinding, DiscoveryContext, InferredResource, LoginInfo, SignupInfo } from './discovery-scan';
 export { buildImmunizeBundle } from './immunize';
 export type { ImmunizeBundle } from './immunize';
-export { isLeak } from './checker';
+export { isLeak, bodyHasValue, bodyHasSqlError } from './checker';
 export type { LeakInput, LeakResult } from './checker';
 export { maskBody, maskHeaders, maskSecret, truncateBody } from './mask';
 export type {

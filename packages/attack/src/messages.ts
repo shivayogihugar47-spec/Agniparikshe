@@ -38,6 +38,25 @@ export function invalidTokenMessage(victim: string, resource: string, leak: Leak
   return `${cap(victim)}'s private ${resource} data was returned with an invalid login token${fields}.`;
 }
 
+export function crossUserUpdateMessage(attacker: string, victim: string, resource: string, changed: boolean): string {
+  if (!changed) return `Attack blocked: ${cap(attacker)}'s change did not reach ${cap(victim)}'s ${resource}.`;
+  return `${cap(attacker)} changed ${cap(victim)}'s ${resource} and ${cap(victim)} saw the change.`;
+}
+
+export function massAssignmentMessage(attacker: string, resource: string, field: string | undefined): string {
+  if (!field) return `Attack blocked: the extra admin field was ignored on the ${resource}.`;
+  return `${cap(attacker)} set the privileged field "${field}" on their own ${resource} and the app kept it.`;
+}
+
+export function sqlInjectionMessage(resource: string, hit: boolean): string {
+  if (!hit) return `Attack blocked: the database did not report a query error for the ${resource} id.`;
+  return `A quote in the ${resource} id made the database return a query error, so the value reaches SQL unsafely.`;
+}
+
+export function defaultCredentialsMessage(username: string): string {
+  return `The app signs in successfully with the well-known default credentials "${username}".`;
+}
+
 export function skippedResult(recipe: RecipeResult['recipe'], resource: AttackResource, ruleIds: string[], message: string, traceId: string, parts: StepParts[]): RecipeResult {
   return {
     recipe,

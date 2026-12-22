@@ -3,12 +3,13 @@ import type { AttackAuth, AttackLogin, AttackResource, AttackUser } from './type
 const MAX_STRING = 200;
 const MAX_SENSITIVE_FIELDS = 10;
 const MAX_SOURCE_HINTS = 20;
+const MAX_WRITE_FIELDS = 20;
 const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 const USER_KEYS = new Set(['name', 'username', 'password']);
 const LOGIN_KEYS = new Set(['path', 'usernameField', 'passwordField', 'tokenField']);
 const AUTH_KEYS = new Set(['header', 'scheme']);
-const RESOURCE_KEYS = new Set(['name', 'path', 'ownedIds', 'sensitiveFields', 'sourceHints']);
+const RESOURCE_KEYS = new Set(['name', 'path', 'ownedIds', 'sensitiveFields', 'writeFields', 'sourceHints']);
 
 export function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -130,6 +131,11 @@ export function readResource(
     const err = stringArrayError(value.sensitiveFields, `${label} "sensitiveFields"`, MAX_SENSITIVE_FIELDS);
     if (err) return err;
     resource.sensitiveFields = value.sensitiveFields as string[];
+  }
+  if (value.writeFields !== undefined) {
+    const err = stringArrayError(value.writeFields, `${label} "writeFields"`, MAX_WRITE_FIELDS);
+    if (err) return err;
+    resource.writeFields = value.writeFields as string[];
   }
   if (value.sourceHints !== undefined) {
     const err = stringArrayError(value.sourceHints, `${label} "sourceHints"`, MAX_SOURCE_HINTS);
