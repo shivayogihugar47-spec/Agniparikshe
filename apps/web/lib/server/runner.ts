@@ -24,6 +24,22 @@ export function canStartScan(owner: string): boolean {
 }
 
 /**
+ * Claim the single attack slot. Returns false when an attack is already
+ * running (a scan's attack phase or an on-demand attack), so only one app is
+ * ever sandboxed at a time.
+ */
+export function beginAttack(): boolean {
+  if (attackRunning) return false;
+  attackRunning = true;
+  return true;
+}
+
+/** Release the attack slot claimed with beginAttack. */
+export function endAttack(): void {
+  attackRunning = false;
+}
+
+/**
  * Run a scan in the background. Never awaited by the caller, so the HTTP
  * response returns immediately; every error is caught so the server survives.
  */
@@ -81,14 +97,13 @@ async function runAttackStage(
 ): Promise<StoredScan> {
   const warnings = [...(finished.warnings ?? [])];
 
-  if (attackRunning) {
+  if (!beginAttack()) {
     warnings.push(
       'Another scan is already attacking an app on this server, so this scan skipped attacks. Findings stay candidates.',
     );
     return { ...finished, warnings };
   }
 
-  attackRunning = true;
   try {
     const setStatus = async (status: ScanStatus): Promise<void> => {
       await saveScan({ ...record, scan: { ...finished, status } });
@@ -99,7 +114,7 @@ async function runAttackStage(
     warnings.push('The attack phase could not finish, so findings stay candidates.');
     return { ...finished, status: 'completed', warnings };
   } finally {
-    attackRunning = false;
+    endAttack();
   }
 }
 

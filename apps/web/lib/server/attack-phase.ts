@@ -30,7 +30,12 @@ const ATTACK_RULES = new Set([
   'AGNI-AUTH-001',
   'AGNI-AUTH-002',
   'AGNI-INJ-001',
+  'AGNI-CONF-001',
+  'AGNI-SEC-002',
 ]);
+
+/** The rule ids a runtime attack can prove (exported for the on-demand route). */
+export const ATTACKABLE_RULE_IDS: ReadonlySet<string> = ATTACK_RULES;
 const MAX_DISCOVERY_APPS = 8;
 /** Discovery plus its attacks must fit in this window, per app. */
 const DISCOVERY_TIMEOUT_MS = 90_000;
@@ -393,4 +398,35 @@ export async function runAttackPhase(
     score: calculateScore(findings),
     warnings,
   };
+}
+
+/**
+ * Attack a single finding on demand, using an app directory the caller has
+ * already cloned. The app's own attack config is used when it ships one;
+ * otherwise auto-discovery runs for this finding only. Returns the finding with
+ * a proof trace when the attack could run, or the finding unchanged.
+ */
+export async function attackOneFinding(cloneDir: string, finding: Finding): Promise<Finding> {
+  const ctx: PhaseContext = {
+    cloneDir,
+    findings: [finding],
+    updated: new Map<string, Finding>(),
+    ruleById: new Map(rules.map((rule) => [rule.id, rule])),
+    textCache: new Map<string, string | null>(),
+  };
+  const appDir = appDirFor(cloneDir, finding.filePath);
+
+  const configs = await loadConfigs(appDir, []);
+  for (const entry of configs) {
+    const outcome = await runAttack(entry.dir, entry.config);
+    if (outcome.error) continue;
+    for (const result of outcome.results) {
+      await applyResult(result, entry, ctx);
+    }
+  }
+
+  if (!ctx.updated.has(finding.id)) {
+    await discoverApp(cloneDir, appDir, [finding], ctx);
+  }
+  return ctx.updated.get(finding.id) ?? finding;
 }

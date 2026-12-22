@@ -57,6 +57,12 @@ export function defaultCredentialsMessage(username: string): string {
   return `The app signs in successfully with the well-known default credentials "${username}".`;
 }
 
+export function corsMessage(resource: string, allowOrigin: string, allowCredentials: boolean, reflected: boolean): string {
+  if (!reflected) return 'Attack blocked: the app did not trust the hostile origin in the CORS headers.';
+  const creds = allowCredentials ? ' and allowed credentials' : '';
+  return `The app answered a request from the hostile origin with "Access-Control-Allow-Origin: ${allowOrigin}"${creds}, so any website can read the ${resource} data.`;
+}
+
 export function skippedResult(recipe: RecipeResult['recipe'], resource: AttackResource, ruleIds: string[], message: string, traceId: string, parts: StepParts[]): RecipeResult {
   return {
     recipe,

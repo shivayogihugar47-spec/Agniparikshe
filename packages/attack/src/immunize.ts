@@ -83,6 +83,22 @@ const DEFAULT_CREDS_RULES = [
   'Add a regression test that proves the default login is refused.',
 ];
 
+const CORS_ACTIONS = [
+  'Replace any reflected Origin with an explicit list of trusted origins.',
+  'Never answer with "Access-Control-Allow-Origin: *" while also allowing credentials.',
+  'Only allow credentials for origins you fully trust and control.',
+  'Run Agniparikshe again and confirm the hostile origin is refused.',
+];
+
+const CORS_RULES = [
+  'Never echo the request Origin straight back in Access-Control-Allow-Origin.',
+  'Allow only an explicit list of trusted origins; do not reflect arbitrary origins.',
+  'Never combine "Access-Control-Allow-Origin: *" with Access-Control-Allow-Credentials: true.',
+  'Only set Access-Control-Allow-Credentials: true for origins you control.',
+  'Keep the origin allow-list in configuration, not in per-route code.',
+  'Add a regression test that sends a hostile Origin and expects it to be refused.',
+];
+
 function rulesContent(rules: string[]): string {
   return ['# Rules for AI coding tools', '', ...rules.map((rule, index) => `${index + 1}. ${rule}`)].join('\n');
 }
@@ -246,6 +262,33 @@ function defaultCredentialsTest(config: AttackConfig): string {
   ].join('\n');
 }
 
+function corsTest(config: AttackConfig): string {
+  const resource = config.resources[0];
+  const path = resource ? resource.path.replace('/{id}', '') : '/';
+  return [
+    "import test from 'node:test';",
+    "import assert from 'node:assert';",
+    '',
+    "const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';",
+    `const TARGET = ${JSON.stringify(path)};`,
+    "const HOSTILE_ORIGIN = 'https://evil.agniparikshe.example';",
+    '',
+    "test('a hostile website origin is not trusted', async () => {",
+    '  const res = await fetch(BASE_URL + TARGET, {',
+    '    headers: { Origin: HOSTILE_ORIGIN },',
+    '  });',
+    "  const allowOrigin = res.headers.get('access-control-allow-origin') || '';",
+    "  assert.notEqual(allowOrigin, HOSTILE_ORIGIN, 'the hostile origin must not be echoed back');",
+    "  const allowCreds = (res.headers.get('access-control-allow-credentials') || '').toLowerCase() === 'true';",
+    "  assert.ok(",
+    "    !(allowOrigin === '*' && allowCreds),",
+    "    'wildcard origin must not be combined with credentials',",
+    '  );',
+    '});',
+    '',
+  ].join('\n');
+}
+
 /** Build the "immunize" bundle for a confirmed finding. */
 export function buildImmunizeBundle(ruleId: string, config: AttackConfig, resource: AttackResource): ImmunizeBundle {
   if (ruleId === 'AGNI-AUTHZ-001') {
@@ -279,6 +322,15 @@ export function buildImmunizeBundle(ruleId: string, config: AttackConfig, resour
         'Remove every default or demo credential from the page content, the README and the seed data, and refuse well-known passwords such as "admin".',
       rulesFile: { fileName: '.cursorrules', content: rulesContent(DEFAULT_CREDS_RULES) },
       regressionTest: { fileName: 'default-credentials.test.mjs', content: defaultCredentialsTest(config) },
+    };
+  }
+  if (ruleId === 'AGNI-CONF-001') {
+    return {
+      userActions: CORS_ACTIONS,
+      saferPrompt:
+        'Restrict CORS to an explicit list of trusted origins and never reflect the request Origin or combine a wildcard origin with credentials.',
+      rulesFile: { fileName: '.cursorrules', content: rulesContent(CORS_RULES) },
+      regressionTest: { fileName: 'cors-origin.test.mjs', content: corsTest(config) },
     };
   }
   return {

@@ -63,8 +63,8 @@ export default function UiDemoPage() {
 
   const handleTestAttack = async () => {
     setApiActionMessage('Executing sandbox exploit verification...');
-    const trace = await attackFinding('fnd-idor-01');
-    setApiActionMessage(`Attack trace returned: ${trace.checkerMessage}`);
+    const finding = await attackFinding('fnd-idor-01');
+    setApiActionMessage(`Attack trace returned: ${finding.trace?.checkerMessage ?? 'no proof yet'}`);
   };
 
   const handleTestFix = async () => {
