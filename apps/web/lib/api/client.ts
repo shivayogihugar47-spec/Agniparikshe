@@ -248,7 +248,7 @@ export async function getHistory(repoId: string): Promise<ScoreHistoryPoint[]> {
 }
 
 /**
- * Export an audit report for a scan in the desired format (e.g. json, markdown, pdf).
+ * Export an audit report for a scan in the desired format (json, markdown or sarif).
  */
 export async function exportReport(
   scanId: string,
@@ -259,10 +259,10 @@ export async function exportReport(
     return {
       scanId,
       format,
-      filename: `agniparikshe-audit-${scanId}.${format}`,
+      filename: `agniparikshe-audit-${scanId}.${format === 'markdown' ? 'md' : format}`,
       content: `# Agniparikshe Security Audit Report\nScan ID: ${scanId}\nGenerated: ${new Date().toISOString()}\nTarget: https://github.com/shivayogihugar47-spec/Agniparikshe\nStatus: Verified\n`,
     };
   }
 
-  throw new Error(NOT_AVAILABLE);
+  return fetchJson<ReportExport>(`/api/scans/${scanId}/report?format=${encodeURIComponent(format)}`);
 }

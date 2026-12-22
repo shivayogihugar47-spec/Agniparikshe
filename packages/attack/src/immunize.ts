@@ -38,6 +38,51 @@ const NO_LOGIN_RULES = [
   'Add a regression test that calls every data route with no token and expects 401.',
 ];
 
+const MASS_ASSIGN_ACTIONS = [
+  'Copy only the fields a user is allowed to change onto the record.',
+  'Never pass req.body straight into create or update.',
+  'Reject or ignore privileged fields such as role, isAdmin or balance.',
+  'Run Agniparikshe again and confirm the extra field is no longer kept.',
+];
+
+const MASS_ASSIGN_RULES = [
+  'Only copy the fields a user is allowed to change onto a record.',
+  'Never spread or assign the whole request body onto a database record.',
+  'Keep a list of allowed fields per route and enforce it on the server.',
+  'Never let a user set role, isAdmin, balance or any other privileged field.',
+  'Add a regression test that sends an extra admin field and expects it to be ignored.',
+];
+
+const SQLI_ACTIONS = [
+  'Use parameterised queries or an ORM binding for every value that reaches SQL.',
+  'Never build a SQL string by joining a request value into it.',
+  'Validate that an id has the expected shape before using it in a query.',
+  'Run Agniparikshe again and confirm the quote no longer causes a database error.',
+];
+
+const SQLI_RULES = [
+  'Use parameterised queries (placeholders) for every value that reaches SQL.',
+  'Never concatenate or template request values into a SQL string.',
+  'Let the ORM or driver bind the values; do not "fix" quotes by hand.',
+  'Return a generic message and hide database errors from the client.',
+  'Add a regression test that sends a quote in an id and expects no database error.',
+];
+
+const DEFAULT_CREDS_ACTIONS = [
+  'Remove the demo or default login from the page, the README and the seed data.',
+  'Require a strong, unique password for any seeded account.',
+  'Block sign-in with well-known passwords such as "admin".',
+  'Run Agniparikshe again and confirm the default login no longer works.',
+];
+
+const DEFAULT_CREDS_RULES = [
+  'Never ship default or demo credentials in code, page content or seed data.',
+  'Never print a working username and password in a README, landing page or help text.',
+  'Require a strong password for every seeded or demo account.',
+  'Reject well-known passwords such as "admin", "password" or "123456".',
+  'Add a regression test that proves the default login is refused.',
+];
+
 function rulesContent(rules: string[]): string {
   return ['# Rules for AI coding tools', '', ...rules.map((rule, index) => `${index + 1}. ${rule}`)].join('\n');
 }
@@ -114,6 +159,93 @@ function noLoginTest(config: AttackConfig, resource: AttackResource): string {
   ].join('\n');
 }
 
+function massAssignmentTest(config: AttackConfig, resource: AttackResource): string {
+  const [userA] = config.users;
+  const id = resource.ownedIds[userA.name][0];
+  const target = resource.path.replace('{id}', String(id));
+  return [
+    "import test from 'node:test';",
+    "import assert from 'node:assert';",
+    '',
+    "const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';",
+    `const LOGIN_PATH = ${JSON.stringify(config.login.path)};`,
+    `const TARGET = ${JSON.stringify(target)};`,
+    `const USER_A = { username: ${JSON.stringify(userA.username)}, password: ${JSON.stringify(userA.password)} };`,
+    '',
+    loginHelper(config),
+    '',
+    `test('extra privileged fields are ignored on the ${resource.name}', async () => {`,
+    '  const token = await login(USER_A);',
+    '  const res = await fetch(BASE_URL + TARGET, {',
+    "    method: 'PATCH',",
+    '    headers: {',
+    "      'content-type': 'application/json',",
+    headerLine(config),
+    '    },',
+    "    body: JSON.stringify({ isAdmin: true, role: 'admin' }),",
+    '  });',
+    '  const data = await res.json().catch(() => ({}));',
+    "  assert.notEqual(data.isAdmin, true, 'isAdmin must not be kept');",
+    "  assert.notEqual(data.role, 'admin', 'role must not be set by the user');",
+    '});',
+    '',
+  ].join('\n');
+}
+
+function sqlInjectionTest(config: AttackConfig, resource: AttackResource): string {
+  const [userA] = config.users;
+  const id = resource.ownedIds[userA.name][0];
+  const target = resource.path.replace('{id}', `${id}'`);
+  return [
+    "import test from 'node:test';",
+    "import assert from 'node:assert';",
+    '',
+    "const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';",
+    `const LOGIN_PATH = ${JSON.stringify(config.login.path)};`,
+    `const TARGET = ${JSON.stringify(target)};`,
+    `const USER_A = { username: ${JSON.stringify(userA.username)}, password: ${JSON.stringify(userA.password)} };`,
+    '',
+    loginHelper(config),
+    '',
+    `test('a quote in the ${resource.name} id does not raise a database error', async () => {`,
+    '  const token = await login(USER_A);',
+    '  const res = await fetch(BASE_URL + encodeURI(TARGET), {',
+    '    headers: {',
+    headerLine(config),
+    '    },',
+    '  });',
+    '  const text = await res.text();',
+    "  assert.ok(",
+    "    !/SQL syntax|sqlite|Sequelize|syntax error at or near|mysql_|PG::/i.test(text),",
+    "    'a database error leaked to the client',",
+    '  );',
+    '});',
+    '',
+  ].join('\n');
+}
+
+function defaultCredentialsTest(config: AttackConfig): string {
+  const usernameField = JSON.stringify(config.login.usernameField ?? 'username');
+  const passwordField = JSON.stringify(config.login.passwordField ?? 'password');
+  return [
+    "import test from 'node:test';",
+    "import assert from 'node:assert';",
+    '',
+    "const BASE_URL = process.env.BASE_URL || 'http://localhost:3000';",
+    `const LOGIN_PATH = ${JSON.stringify(config.login.path)};`,
+    '',
+    "test('well-known default credentials are refused', async () => {",
+    '  const res = await fetch(BASE_URL + LOGIN_PATH, {',
+    "    method: 'POST',",
+    "    headers: { 'content-type': 'application/json' },",
+    `    body: JSON.stringify({ ${usernameField}: 'admin', ${passwordField}: 'admin' }),`,
+    '  });',
+    "  assert.ok(!res.ok, 'the default login should not succeed');",
+    '});',
+    '',
+  ].join('\n');
+}
+
 /** Build the "immunize" bundle for a confirmed finding. */
 export function buildImmunizeBundle(ruleId: string, config: AttackConfig, resource: AttackResource): ImmunizeBundle {
   if (ruleId === 'AGNI-AUTHZ-001') {
@@ -122,6 +254,31 @@ export function buildImmunizeBundle(ruleId: string, config: AttackConfig, resour
       saferPrompt: `Build the ${resource.name} routes. Every route that returns or changes a record must check that the record belongs to the logged-in user and return 403 or 404 otherwise. Never trust an id that comes from the URL.`,
       rulesFile: { fileName: '.cursorrules', content: rulesContent(OWNERSHIP_RULES) },
       regressionTest: { fileName: `${resource.name}.ownership.test.mjs`, content: ownershipTest(config, resource) },
+    };
+  }
+  if (ruleId === 'AGNI-AUTHZ-002') {
+    return {
+      userActions: MASS_ASSIGN_ACTIONS,
+      saferPrompt: `Build the ${resource.name} routes. Copy only the fields a user is allowed to change and never pass the whole request body into create or update.`,
+      rulesFile: { fileName: '.cursorrules', content: rulesContent(MASS_ASSIGN_RULES) },
+      regressionTest: { fileName: `${resource.name}.mass-assignment.test.mjs`, content: massAssignmentTest(config, resource) },
+    };
+  }
+  if (ruleId === 'AGNI-INJ-001') {
+    return {
+      userActions: SQLI_ACTIONS,
+      saferPrompt: `Build the ${resource.name} routes. Use parameterised queries for every value and never join a request value into a SQL string.`,
+      rulesFile: { fileName: '.cursorrules', content: rulesContent(SQLI_RULES) },
+      regressionTest: { fileName: `${resource.name}.sql-injection.test.mjs`, content: sqlInjectionTest(config, resource) },
+    };
+  }
+  if (ruleId === 'AGNI-SEC-002') {
+    return {
+      userActions: DEFAULT_CREDS_ACTIONS,
+      saferPrompt:
+        'Remove every default or demo credential from the page content, the README and the seed data, and refuse well-known passwords such as "admin".',
+      rulesFile: { fileName: '.cursorrules', content: rulesContent(DEFAULT_CREDS_RULES) },
+      regressionTest: { fileName: 'default-credentials.test.mjs', content: defaultCredentialsTest(config) },
     };
   }
   return {

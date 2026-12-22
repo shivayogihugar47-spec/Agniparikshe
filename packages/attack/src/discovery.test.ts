@@ -182,3 +182,54 @@ describe('runDiscovery', () => {
     }
   });
 });
+
+describe('broadened route discovery', () => {
+  it('reads Fastify shorthand routes', () => {
+    const context = ctx({
+      'server.js':
+        "const fastify = require('fastify')();\nfastify.post('/signup', async (req, reply) => { const { email, password } = req.body; return { ok: true }; });",
+    });
+    const route = findSignupRoute(context);
+    expect(route?.path).toBe('/signup');
+    expect(route?.fields).toContain('password');
+  });
+
+  it('reads Fastify object routes', () => {
+    const context = ctx({
+      'server.js':
+        "const server = require('fastify')();\nserver.route({ method: 'POST', url: '/register', handler: async (req, reply) => { const { name, password } = req.body; return {}; } });",
+    });
+    expect(findSignupRoute(context)?.path).toBe('/register');
+  });
+
+  it('reads chained Express router.route() routes', () => {
+    const context = ctx({
+      'routes.js':
+        "router.route('/signup').post((req, res) => { const { username, password } = req.body; res.json({}); });",
+    });
+    expect(findSignupRoute(context)?.path).toBe('/signup');
+  });
+
+  it('reads a Next.js pages/api handler', () => {
+    const context = ctx({
+      'pages/api/signup.ts':
+        "export default function handler(req, res) { if (req.method === 'POST') { const { email, password } = req.body; res.status(200).json({ ok: true }); } }",
+    });
+    expect(findSignupRoute(context)?.path).toBe('/api/signup');
+  });
+
+  it('matches a create route across the /api prefix', () => {
+    const context = ctx({
+      'server.js': "app.post('/orders', (req, res) => { const { item } = req.body; res.status(201).json({ id: 1 }); });",
+    });
+    expect(findCreateRouteForResource(context, '/api/orders')?.path).toBe('/orders');
+  });
+
+  it('ignores the signup route when picking the login route', () => {
+    const context = ctx({
+      'server.js':
+        "app.post('/auth/signup', (req, res) => { const { email, password } = req.body; res.json({}); });\napp.post('/auth/login', (req, res) => { const { email, password } = req.body; res.json({ token: 'x' }); });",
+    });
+    expect(findLoginRoute(context, '/auth/signup')?.path).toBe('/auth/login');
+  });
+});

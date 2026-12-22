@@ -12,6 +12,7 @@ const VULNERABLE = path.join(FIXTURES, 'vulnerable-shop');
 const SAFE = path.join(FIXTURES, 'safe-shop');
 const VULNERABLE_NEXT = path.join(FIXTURES, 'nextjs-supabase-shop');
 const SAFE_NEXT = path.join(FIXTURES, 'nextjs-supabase-safe');
+const CREDENTIALS_ON_PAGE = path.join(FIXTURES, 'credentials-on-page');
 const SECRET_VALUE = 'FAKE_do_not_use_0000000000000000';
 
 /** Mock the npm registry: the given name 404s, everything else exists. */
@@ -138,5 +139,13 @@ describe('integration: fixtures/nextjs-supabase-safe', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe('integration: fixtures/credentials-on-page', () => {
+  it('no longer reports a perfect score when a login pair sits on the landing page', async () => {
+    const result = await scanProject(CREDENTIALS_ON_PAGE);
+    expect(result.findings.some((f) => f.ruleId === 'AGNI-SEC-002')).toBe(true);
+    expect(result.score).toBeLessThan(100);
   });
 });

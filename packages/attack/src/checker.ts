@@ -104,3 +104,23 @@ export function isLeak(input: LeakInput): LeakResult {
   }
   return { leaked: false, fields: [], reason: 'The attack response was different from the owner response.' };
 }
+
+/**
+ * Does the (JSON) response carry exactly `value` under `field` anywhere?
+ * Used by the write recipes to prove a value really stuck. Non-JSON responses
+ * never match, so a probe can only confirm on real structured data.
+ */
+export function bodyHasValue(body: string, field: string, value: string): boolean {
+  const parsed = tryParseJson(body);
+  if (parsed === undefined) return false;
+  return valuesFor(parsed, field).some((found) => String(found) === value);
+}
+
+/** Signatures that only appear when a database rejected a broken query. */
+const SQL_ERROR_RE =
+  /SQL syntax|sqlite3?|mysql_|PostgreSQL|pg_query|PG::|ORA-\d{4,}|SequelizeDatabaseError|SequelizeUniqueConstraintError|syntax error at or near|unterminated quoted string|You have an error in your SQL|ER_PARSE_ERROR|SQLSTATE\[|invalid input syntax for type/i;
+
+/** Does the response body match a database-error signature? */
+export function bodyHasSqlError(body: string): boolean {
+  return SQL_ERROR_RE.test(body);
+}

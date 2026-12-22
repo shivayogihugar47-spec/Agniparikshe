@@ -10,7 +10,7 @@ interface ReportActionsProps {
   onToggleBadge: () => void;
 }
 
-const EXPORT_FORMATS = ['PDF', 'JSON', 'SARIF'] as const;
+const EXPORT_FORMATS = ['JSON', 'SARIF', 'Markdown'] as const;
 
 function triggerFileDownload(filename: string, content: string) {
   const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });

@@ -24,8 +24,14 @@ const MAX_CONFIGS = 3;
 const MAX_CONFIG_BYTES = 100 * 1024;
 const SKIP_DIRS = new Set(['node_modules', '.git', '.next', 'dist', 'build', 'out']);
 /** Findings the attack engine can try to prove, with or without a config. */
-const ATTACK_RULES = new Set(['AGNI-AUTHZ-001', 'AGNI-AUTH-001', 'AGNI-AUTH-002']);
-const MAX_DISCOVERY_APPS = 3;
+const ATTACK_RULES = new Set([
+  'AGNI-AUTHZ-001',
+  'AGNI-AUTHZ-002',
+  'AGNI-AUTH-001',
+  'AGNI-AUTH-002',
+  'AGNI-INJ-001',
+]);
+const MAX_DISCOVERY_APPS = 8;
 /** Discovery plus its attacks must fit in this window, per app. */
 const DISCOVERY_TIMEOUT_MS = 90_000;
 
@@ -124,7 +130,10 @@ function isInside(filePath: string, folderRel: string): boolean {
 /** Hints to look for in a finding's source file (config first, else defaults). */
 function hintsFor(resource: AttackResource): string[] {
   if (resource.sourceHints && resource.sourceHints.length > 0) return resource.sourceHints;
-  return [resource.path.replace('{id}', ':id'), resource.path.replace('{id}', '[id]')];
+  const hints = [resource.path.replace('{id}', ':id'), resource.path.replace('{id}', '[id]')];
+  const base = resource.path.endsWith('/{id}') ? resource.path.slice(0, -'/{id}'.length) : '';
+  if (base.length >= 2) hints.push(base);
+  return hints;
 }
 
 async function sourceMatches(ctx: PhaseContext, filePath: string, hints: string[]): Promise<boolean> {
@@ -182,6 +191,27 @@ function applyToFinding(
   };
 }
 
+/**
+ * Apply a config-level proof (one that is not tied to a single resource, such
+ * as the default-credentials check). Every finding of a matching rule inside
+ * the app is marked, because the proof is about the app as a whole.
+ */
+async function applyConfigLevelResult(
+  result: RecipeResult,
+  entry: ConfigEntry,
+  ctx: PhaseContext,
+): Promise<void> {
+  const fallback = entry.config.resources[0];
+  if (!fallback) return;
+  for (const finding of ctx.findings) {
+    const existing = ctx.updated.get(finding.id);
+    if (existing && (existing.status === 'confirmed' || !result.exploitSucceeded)) continue;
+    if (!result.ruleIds.includes(finding.ruleId)) continue;
+    if (!isInside(finding.filePath, entry.folderRel)) continue;
+    ctx.updated.set(finding.id, applyToFinding(finding, result, entry.config, fallback, ctx.ruleById));
+  }
+}
+
 /** Mark every finding that this recipe qualifies, once. */
 async function applyResult(
   result: RecipeResult,
@@ -190,7 +220,10 @@ async function applyResult(
 ): Promise<void> {
   if (result.skipped) return; // no attack ran, so the finding stays a candidate
   const resource = entry.config.resources.find((item) => item.name === result.resourceName);
-  if (!resource) return;
+  if (!resource) {
+    await applyConfigLevelResult(result, entry, ctx);
+    return;
+  }
   const hints = hintsFor(resource);
 
   for (const finding of ctx.findings) {
@@ -327,7 +360,9 @@ export async function runAttackPhase(
   await setStatus('building_sandbox');
   await setStatus('attacking');
 
+  const coveredDirs = new Set<string>();
   for (const entry of configs) {
+    coveredDirs.add(entry.dir);
     const outcome = await runAttack(entry.dir, entry.config);
     if (outcome.error) {
       warnings.push(`Attacks could not run for one app: ${outcome.error}`);
@@ -338,10 +373,13 @@ export async function runAttackPhase(
     }
   }
 
-  // No config in this repo: try to prove the findings by discovering test
+  // Attack every app that does not ship its own config too: discover test
   // accounts and routes automatically, once per app.
-  if (configs.length === 0) {
-    await runDiscoveryForApps(cloneDir, eligible, ctx, warnings);
+  const uncovered = eligible.filter(
+    (finding) => !coveredDirs.has(appDirFor(cloneDir, finding.filePath)),
+  );
+  if (uncovered.length > 0) {
+    await runDiscoveryForApps(cloneDir, uncovered, ctx, warnings);
   }
 
   const findings = scan.findings.map((finding) => ctx.updated.get(finding.id) ?? finding);

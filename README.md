@@ -9,7 +9,7 @@ Agniparikshe is a free, open-source security tool that scans AI-built web applic
 | Website screens | Built | Landing, sign-in, dashboard, scan report, finding details, score history, docs, and roadmap |
 | GitHub sign-in | Built | Sign in with a GitHub account to start scans and view your own repositories |
 | Scan API | Built | Clones public GitHub repositories and runs the static scanner on the server |
-| Static scanner (8 rules) | Built | Exposed secrets, weak passwords, SQL injection, missing login checks, Next.js auth gaps, record ownership, Supabase row level security, and non-existent packages |
+| Static scanner (26 rules) | Built | Exposed secrets, credentials in page content, weak and plaintext passwords, SQL/NoSQL/command injection, XSS, path traversal, SSRF, open redirect, missing login checks, missing admin/role checks, record ownership, mass assignment, CSRF, Supabase row level security, insecure randomness, permissive CORS, debug exposure, secret logging, vulnerable dependencies, and non-existent packages |
 | Scoring | Built | Calculates a repository security score from finding severities |
 | Docker attack sandbox | In progress | Runs an app on an isolated network with fake users so flaws can be proven |
 | Attack runner | Planned | Turns candidate findings into Confirmed findings using sandbox proof |
@@ -34,7 +34,7 @@ Findings shown by the scanner today are **candidates** found by reading code. A 
 ## Repository layout
 
 - `apps/web` - Next.js web app, API routes, GitHub sign-in, dashboard, reports, and documentation
-- `packages/core` - static security scanner with 8 rules, scoring, and CLI
+- `packages/core` - static security scanner with 26 rules, scoring, and CLI
 - `packages/ui` - shared UI components, types, and design tokens
 - `fixtures/` - sample repositories used to test scanner rules
 - `docs/` - project documentation and team profiles
