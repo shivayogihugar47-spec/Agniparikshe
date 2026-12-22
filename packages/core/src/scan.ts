@@ -51,7 +51,7 @@ function buildFindings(
     scanId,
     ruleId: rule.id,
     title: hit.title ?? rule.title,
-    severity,
+    severity: hit.severity ?? severity,
     status: 'candidate',
     cwe: rule.cwe,
     owasp: rule.owasp,

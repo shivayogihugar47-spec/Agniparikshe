@@ -94,4 +94,30 @@ describe('exposed-credentials rule', () => {
       project.cleanup();
     }
   });
+
+  it('shows a credential in a test file at low severity', async () => {
+    const project = makeTempProject({
+      'tests/login.test.js': "const body = { username: 'admin@x.com', password: 'admin123' };\n",
+    });
+    try {
+      const result = await scanProject(project.dir);
+      const finding = result.findings.find((f) => f.ruleId === RULE);
+      expect(finding?.severity).toBe('low');
+    } finally {
+      project.cleanup();
+    }
+  });
+
+  it('keeps the full severity for a credential on a page', async () => {
+    const project = makeTempProject({
+      'public/index.html': '<p>Demo login: admin / admin123</p>\n',
+    });
+    try {
+      const result = await scanProject(project.dir);
+      const finding = result.findings.find((f) => f.ruleId === RULE);
+      expect(finding?.severity).toBe('high');
+    } finally {
+      project.cleanup();
+    }
+  });
 });

@@ -1,5 +1,6 @@
 import type { RawFinding, Rule, ScanContext } from '../rule';
 import { contextLines, maskSecret } from './support';
+import { isTestPath } from './shared';
 
 /**
  * Detects credentials that are sitting in page text, documentation or data
@@ -104,6 +105,8 @@ function maskIn(line: string, secret: string): string {
 
 function scanFile(relPath: string, text: string, push: (h: RawFinding) => void): void {
   const content = isContentFile(relPath);
+  // A login pair in a test file is almost always a fixture, so show it one level lower.
+  const severity = isTestPath(relPath) ? ('low' as const) : undefined;
   const lines = text.split(/\r?\n/);
   lines.forEach((line, index) => {
     if (SAFE_LINE_RE.test(line)) return;
@@ -122,6 +125,7 @@ function scanFile(relPath: string, text: string, push: (h: RawFinding) => void):
         hit?.detail ??
         'The content describes default, demo or hardcoded account credentials.',
       title: 'Credentials in Page Content',
+      severity,
     });
   });
 }

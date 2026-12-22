@@ -2,6 +2,7 @@ import ts from 'typescript';
 import type { RawFinding, Rule, ScanContext, SourceFile } from '../rule';
 import { loadGitignore } from '../files';
 import { contextLines, lineOf, maskSecret, propOrIdentName } from './support';
+import { isTestPath } from './shared';
 
 const SECRET_NAME_RE =
   /(secret|api[_-]?key|private[_-]?key|access[_-]?token|auth[_-]?token|service[_-]?role|password|passwd|pwd|user_?pass|admin_?pass)/i;
@@ -55,6 +56,8 @@ function maskedEvidence(file: SourceFile, startLine: number, endLine: number, se
 function collectLiteralHits(file: SourceFile, push: (h: RawFinding) => void): void {
   const sf = file.ast;
   if (!sf) return;
+  // A demo/test credential is expected in a test file, so show it one level lower.
+  const severity = isTestPath(file.relPath) ? ('low' as const) : undefined;
   const visit = (node: ts.Node): void => {
     if (
       ts.isVariableDeclaration(node) &&
@@ -69,6 +72,7 @@ function collectLiteralHits(file: SourceFile, push: (h: RawFinding) => void): vo
         endLine: lineOf(sf, node.getEnd()),
         evidence: maskedEvidence(file, startLine, startLine, node.initializer.text),
         detail: `A hardcoded value is assigned to the variable "${node.name.text}" in ${file.relPath}.`,
+        severity,
       });
     }
     if (ts.isPropertyAssignment(node)) {
@@ -81,6 +85,7 @@ function collectLiteralHits(file: SourceFile, push: (h: RawFinding) => void): vo
           endLine: lineOf(sf, node.getEnd()),
           evidence: maskedEvidence(file, startLine, startLine, node.initializer.text),
           detail: `A hardcoded value is assigned to the property "${name}" in ${file.relPath}.`,
+          severity,
         });
       }
     }
